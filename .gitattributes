@@ -1,0 +1,6 @@
+dataset/data_movies_clean.csv filter=lfs diff=lfs merge=lfs -text
+model/*.npy filter=lfs diff=lfs merge=lfs -text
+model/*.pkl filter=lfs diff=lfs merge=lfs -text
+model/embedding_model/** filter=lfs diff=lfs merge=lfs -text
+rag_kb/chroma_movies/** filter=lfs diff=lfs merge=lfs -text
+rag_kb/movies.db filter=lfs diff=lfs merge=lfs -text

@@ -1,0 +1,38 @@
+[
+  {
+    "query": "film tentang mimpi dan alam bawah sadar",
+    "relevant_ids": [
+      27205
+    ]
+  },
+  {
+    "query": "petualangan luar angkasa yang epik",
+    "relevant_ids": [
+      157336,
+      286217
+    ]
+  },
+  {
+    "query": "kisah cinta yang tragis",
+    "relevant_ids": [
+      597,
+      11216
+    ]
+  },
+  {
+    "query": "film superhero dari komik",
+    "relevant_ids": [
+      1726,
+      24428,
+      99861
+    ]
+  },
+  {
+    "query": "animasi untuk seluruh keluarga",
+    "relevant_ids": [
+      862,
+      150540,
+      109445
+    ]
+  }
+]

@@ -1,0 +1,18 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+.streamlit/secrets.toml
+.DS_Store
+Thumbs.db
+.ipynb_checkpoints/
+*.tar.gz
+*.zip
+st_err.log
+st_out.log
+
+# Artefak besar yang tidak dibutuhkan saat runtime (dibuat ulang dari data bersih)
+dataset/movies_metadata.csv
+model/embeddings_st2.npy

@@ -1,0 +1,4 @@
+model,recall_at_k,mrr,num_cases
+tfidf,0.0,0.0,5
+st1,0.0,0.0,5
+st2,0.0,0.0,5

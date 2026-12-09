@@ -1,0 +1,14 @@
+{
+  "table": "movies",
+  "columns": {
+    "id": "TMDB ID film",
+    "title": "Judul film",
+    "genres_list": "List genre",
+    "release_year": "Tahun rilis",
+    "vote_average": "Rating rata-rata",
+    "popularity": "Skor popularitas TMDB",
+    "budget": "Budget USD",
+    "revenue": "Revenue USD",
+    "overview": "Ringkasan plot"
+  }
+}

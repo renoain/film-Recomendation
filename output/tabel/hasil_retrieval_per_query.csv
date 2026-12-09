@@ -1,0 +1,26 @@
+query,rank,movie_id,title,similarity,is_relevant
+film tentang mimpi dan alam bawah sadar,1,293097,Harmagedon - Erään maailman loppu,0.6104710698127747,0
+film tentang mimpi dan alam bawah sadar,2,293114,The Painting Sellers,0.6031222343444824,0
+film tentang mimpi dan alam bawah sadar,3,81560,Cannonball Wedlock,0.5855109095573425,0
+film tentang mimpi dan alam bawah sadar,4,83552,This Is Not a Film,0.5615309476852417,0
+film tentang mimpi dan alam bawah sadar,5,293089,The Prodigal Son,0.5611339807510376,0
+petualangan luar angkasa yang epik,1,41142,Under the North Star,0.5533137321472168,0
+petualangan luar angkasa yang epik,2,51038,Kivenpyörittäjän kylä,0.5330604910850525,0
+petualangan luar angkasa yang epik,3,31060,Recep İvedik,0.5223701596260071,0
+petualangan luar angkasa yang epik,4,40660,If You Love,0.4909422993659973,0
+petualangan luar angkasa yang epik,5,63923,Opera Jawa,0.4814531207084656,0
+kisah cinta yang tragis,1,41142,Under the North Star,0.49038681387901306,0
+kisah cinta yang tragis,2,40664,The Interrogation,0.4689134359359741,0
+kisah cinta yang tragis,3,39060,What's Up with Love?,0.42201122641563416,0
+kisah cinta yang tragis,4,165066,Dil Kya Kare,0.4165916442871094,0
+kisah cinta yang tragis,5,51038,Kivenpyörittäjän kylä,0.41530799865722656,0
+film superhero dari komik,1,44004,Hero at Large,0.5398733615875244,0
+film superhero dari komik,2,293092,Back to the USSR,0.5263713598251343,0
+film superhero dari komik,3,225403,A Brief Season,0.5141931176185608,0
+film superhero dari komik,4,33205,Dodes'ka-den,0.507623553276062,0
+film superhero dari komik,5,81560,Cannonball Wedlock,0.5066242218017578,0
+animasi untuk seluruh keluarga,1,40664,The Interrogation,0.5135249495506287,0
+animasi untuk seluruh keluarga,2,31060,Recep İvedik,0.4789614975452423,0
+animasi untuk seluruh keluarga,3,38944,The Leaning Tower,0.47342294454574585,0
+animasi untuk seluruh keluarga,4,20158,Ganes,0.4494491219520569,0
+animasi untuk seluruh keluarga,5,51038,Kivenpyörittäjän kylä,0.4490143954753876,0

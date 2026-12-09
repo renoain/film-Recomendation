@@ -1,0 +1,11 @@
+query,rank,movie_id,title,similarity,is_relevant
+film tentang mimpi dan alam bawah sadar,1,293097,Harmagedon - Erään maailman loppu,0.6104710698127747,0
+film tentang mimpi dan alam bawah sadar,2,293114,The Painting Sellers,0.6031222343444824,0
+film tentang mimpi dan alam bawah sadar,3,81560,Cannonball Wedlock,0.5855109095573425,0
+film tentang mimpi dan alam bawah sadar,4,83552,This Is Not a Film,0.5615309476852417,0
+film tentang mimpi dan alam bawah sadar,5,293089,The Prodigal Son,0.5611339807510376,0
+petualangan luar angkasa yang epik,1,41142,Under the North Star,0.5533137321472168,0
+petualangan luar angkasa yang epik,2,51038,Kivenpyörittäjän kylä,0.5330604910850525,0
+petualangan luar angkasa yang epik,3,31060,Recep İvedik,0.5223701596260071,0
+petualangan luar angkasa yang epik,4,40660,If You Love,0.4909422993659973,0
+petualangan luar angkasa yang epik,5,63923,Opera Jawa,0.4814531207084656,0

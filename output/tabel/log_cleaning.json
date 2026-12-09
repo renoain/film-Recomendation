@@ -1,0 +1,12 @@
+{
+  "baris_sebelum": 45466,
+  "baris_sesudah": 44515,
+  "kolom_diubah": [
+    "genres",
+    "budget",
+    "revenue",
+    "runtime",
+    "release_date",
+    "content"
+  ]
+}

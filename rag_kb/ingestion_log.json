@@ -1,0 +1,6 @@
+{
+  "timestamp": "2026-12-05 12:21:59",
+  "jumlah_dokumen": 44515,
+  "collection": "movies",
+  "embedding_model": "sentence-transformers/all-MiniLM-L6-v2"
+}
