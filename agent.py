@@ -260,12 +260,65 @@ OPENAI_TOOLS = [
 ]
 
 
+def check_connection(
+    provider: str,
+    api_key: str,
+    model_name: str = "",
+    base_url: str = "",
+) -> tuple[bool, str]:
+    """Minimal live call to verify an API key / endpoint before chatting."""
+    api_key = (api_key or "").strip()
+    model_name = (model_name or "").strip()
+    base_url = (base_url or "").strip()
+
+    if provider == "Gemini":
+        if not api_key:
+            return False, "API key Gemini masih kosong."
+        try:
+            import google.generativeai as genai
+
+            genai.configure(api_key=api_key)
+            model = genai.GenerativeModel(model_name or "gemini-3.5-flash")
+            response = model.generate_content("ping")
+            _ = getattr(response, "text", "")
+            return True, f"Gemini OK · {model_name or 'gemini-3.5-flash'}"
+        except Exception as error:  # noqa: BLE001 - surface provider error to UI
+            return False, f"Gemini gagal: {error}"
+
+    if provider == "OpenAI":
+        if not api_key:
+            return False, "API key OpenAI masih kosong."
+        try:
+            from openai import OpenAI
+
+            kwargs: dict[str, Any] = {"api_key": api_key}
+            if base_url:
+                kwargs["base_url"] = base_url
+            client = OpenAI(**kwargs)
+            model = model_name or "gpt-4o-mini"
+            client.chat.completions.create(
+                model=model,
+                messages=[{"role": "user", "content": "ping"}],
+                max_tokens=5,
+            )
+            target = f"OpenAI-compatible OK · {model}"
+            if base_url:
+                target += f" @ {base_url}"
+            return True, target
+        except Exception as error:  # noqa: BLE001 - surface provider error to UI
+            return False, f"OpenAI-compatible gagal: {error}"
+
+    return False, "Mode rule-based tidak membutuhkan API key."
+
+
 @dataclass
 class AgentResult:
     answer: str
     trace: list[dict[str, Any]] = field(default_factory=list)
     engine: str = "rule-based"
     suggestions: list[str] = field(default_factory=list)
+    method: str = "Rule-based"
+    model_used: str = "None (Rule-based fallback)"
 
 
 class MovieAgent:
@@ -277,6 +330,7 @@ class MovieAgent:
         provider: str = "Tanpa LLM (rule-based)",
         api_key: str = "",
         model_name: str = "",
+        base_url: str = "",
         top_k: int = 5,
         include_followups: bool = True,
     ):
@@ -286,6 +340,7 @@ class MovieAgent:
         self.provider = provider
         self.api_key = (api_key or "").strip()
         self.model_name = (model_name or "").strip()
+        self.base_url = (base_url or "").strip()
         self.top_k = int(top_k)
         self.include_followups = include_followups
         self._title_map = dict(zip(df["title_lower"], df["title"]))
@@ -360,6 +415,8 @@ class MovieAgent:
                     f"> Gemini gagal dipanggil: `{error}`\n\n" + fallback.answer
                 )
                 fallback.engine = "rule-based (fallback)"
+                fallback.method = "Rule-based"
+                fallback.model_used = "None (Rule-based fallback)"
                 return fallback
 
         if self.provider == "OpenAI" and self.api_key:
@@ -371,6 +428,8 @@ class MovieAgent:
                     f"> OpenAI gagal dipanggil: `{error}`\n\n" + fallback.answer
                 )
                 fallback.engine = "rule-based (fallback)"
+                fallback.method = "Rule-based"
+                fallback.model_used = "None (Rule-based fallback)"
                 return fallback
 
         return self._ask_rules(question)
@@ -380,7 +439,7 @@ class MovieAgent:
 
         genai.configure(api_key=self.api_key)
         model = genai.GenerativeModel(
-            model_name=self.model_name or "gemini-2.0-flash",
+            model_name=self.model_name or "gemini-3.5-flash",
             system_instruction=SYSTEM_PROMPT,
             tools=[{"function_declarations": TOOL_SPECS}],
         )
@@ -408,12 +467,22 @@ class MovieAgent:
             response = chat.send_message(genai.protos.Content(parts=response_parts))
 
         answer = self._response_text(response) or "Maaf, saya tidak menemukan jawaban."
-        return AgentResult(answer=answer, trace=trace, engine=f"Gemini · {self.model_name or 'gemini-2.0-flash'}")
+        model_used = self.model_name or "gemini-3.5-flash"
+        return AgentResult(
+            answer=answer,
+            trace=trace,
+            engine=f"Gemini · {model_used}",
+            method="LLM API",
+            model_used=model_used,
+        )
 
     def _ask_openai(self, question: str) -> AgentResult:
         from openai import OpenAI
 
-        client = OpenAI(api_key=self.api_key)
+        client_kwargs: dict[str, Any] = {"api_key": self.api_key}
+        if self.base_url:
+            client_kwargs["base_url"] = self.base_url
+        client = OpenAI(**client_kwargs)
         model_name = self.model_name or "gpt-4o-mini"
         messages: list[dict[str, Any]] = [
             {"role": "system", "content": SYSTEM_PROMPT},
@@ -435,6 +504,8 @@ class MovieAgent:
                     answer=message.content or "Maaf, saya tidak menemukan jawaban.",
                     trace=trace,
                     engine=f"OpenAI · {model_name}",
+                    method="LLM API",
+                    model_used=model_name,
                 )
             messages.append(
                 {
@@ -468,6 +539,8 @@ class MovieAgent:
             answer="Batas pemanggilan tool tercapai. Coba pertanyaan yang lebih spesifik.",
             trace=trace,
             engine=f"OpenAI · {model_name}",
+            method="LLM API",
+            model_used=model_name,
         )
 
     def _ask_rules(self, question: str) -> AgentResult:

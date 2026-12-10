@@ -13,141 +13,336 @@ import utils
 
 st.set_page_config(
     page_title="Movie RAG Agent",
-    page_icon="🎬",
     layout="wide",
     initial_sidebar_state="expanded",
 )
 
+if "theme_dark" not in st.session_state:
+    st.session_state.theme_dark = False
+if "language" not in st.session_state:
+    st.session_state.language = "Indonesia"
+
+DARK_MODE = bool(st.session_state.theme_dark)
+LANG = "en" if st.session_state.language == "English" else "id"
+
 st.markdown(
     """
 <style>
-.stApp {
-    background:
-        radial-gradient(1100px 520px at 12% -8%, rgba(242, 181, 68, 0.13), transparent 60%),
-        radial-gradient(900px 500px at 95% 0%, rgba(96, 165, 250, 0.10), transparent 55%),
-        #0b0e14;
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+:root {
+    --bg: #FFFFFF;
+    --bg-subtle: #F7F8FA;
+    --bg-muted: #F1F3F5;
+    --border: #E6E8EB;
+    --border-strong: #D8DBDF;
+    --text: #16181D;
+    --text-muted: #6B7280;
+    --accent: #5E6AD2;
+    --accent-hover: #4E5AC2;
+    --accent-soft: #EEF0FB;
+    --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.05);
+    --radius: 8px;
 }
-.block-container {padding-top: 2rem; padding-bottom: 3rem; max-width: 1220px;}
-.hero {padding: .4rem 0 1.2rem 0;}
-.hero .eyebrow {
-    color: #f2b544; letter-spacing: .18em; text-transform: uppercase;
-    font-size: .72rem; font-weight: 700; margin-bottom: .5rem;
+
+[data-theme="dark"] {
+    --bg: #1A1A1A;
+    --bg-subtle: #2A2A2A;
+    --bg-muted: #3A3A3A;
+    --border: #5A5A5A;
+    --border-strong: #7A7A7A;
+    --text: #F5F5F5;
+    --text-muted: #A0A0A0;
 }
-.hero h1 {
-    font-size: clamp(2.1rem, 4vw, 3.3rem); line-height: 1.05; margin: 0 0 .6rem 0;
-    font-weight: 800; letter-spacing: -.03em;
-    background: linear-gradient(100deg, #ffffff 20%, #f2b544 55%, #f97316 80%, #ffffff 100%);
-    background-size: 220% auto;
-    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-    animation: gradientShift 9s ease-in-out infinite;
+
+html, body,
+[data-testid="stAppViewContainer"],
+[data-testid="stSidebar"],
+.stMarkdown, p, h1, h2, h3, h4, h5, h6, label, button, input, textarea, select,
+[data-testid="stMetricValue"], [data-testid="stMetricLabel"] {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
-.hero p {color: #9ca3af; max-width: 760px; font-size: 1rem; line-height: 1.6; margin: 0;}
+
+.stApp p, .stApp li, .stApp h1, .stApp h2, .stApp h3, .stApp h4, .stApp h5, .stApp h6,
+.stApp label, .stApp button, .stApp input, .stApp textarea, .stApp select,
+.stApp [data-testid="stMetricValue"], .stApp [data-testid="stMetricLabel"] {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+html, body { background: var(--bg); }
+.stApp { background: var(--bg); color: var(--text); }
+[data-testid="stHeader"] { background: var(--bg); }
+.block-container { padding-top: 3rem; padding-bottom: 4rem; max-width: 1120px; }
+
+h1, h2, h3, h4, h5, h6 { color: var(--text); letter-spacing: -0.02em; }
+h1 { font-weight: 600; font-size: 2rem; }
+h2 { font-weight: 600; font-size: 1.5rem; }
+h3 { font-weight: 600; font-size: 1.2rem; }
+p, li, .stMarkdown { color: var(--text); }
+small, .stCaption, [data-testid="stCaptionContainer"] { color: var(--text-muted); }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+[data-testid="stSidebar"] { background: var(--bg); border-right: 1px solid var(--border); }
+[data-testid="stSidebar"] > div,
+[data-testid="stSidebarContent"] { background: transparent; }
+[data-testid="stSidebar"] hr { border-color: var(--border); }
+[data-testid="stSidebar"] [role="radiogroup"] label {
+    border-radius: var(--radius);
+    padding: 4px 8px;
+    transition: background-color .15s ease;
+}
+[data-testid="stSidebar"] [role="radiogroup"] label:hover { background: var(--bg-subtle); }
+[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) { background: var(--bg-muted); }
+[data-testid="stSidebar"] [role="radiogroup"] label p { font-weight: 500; }
+
+.stButton > button,
+.stDownloadButton > button,
+.stFormSubmitButton > button {
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-weight: 500;
+    font-size: 0.875rem;
+    padding: 0.45rem 0.9rem;
+    box-shadow: none;
+    transition: background-color .15s ease, border-color .15s ease;
+}
+.stButton > button:hover,
+.stDownloadButton > button:hover {
+    background: var(--bg-subtle);
+    border-color: var(--border-strong);
+    color: var(--text);
+}
+.stButton > button[kind="primary"],
+.stFormSubmitButton > button[kind="primary"],
+[data-testid="stBaseButton-primary"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #FFFFFF;
+}
+.stButton > button[kind="primary"]:hover,
+.stFormSubmitButton > button[kind="primary"]:hover {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+    color: #FFFFFF;
+}
+
+[data-baseweb="input"],
+[data-baseweb="textarea"],
+[data-baseweb="select"] > div {
+    background: var(--bg) !important;
+    border-color: var(--border) !important;
+    border-radius: var(--radius) !important;
+    box-shadow: none !important;
+}
+[data-baseweb="input"]:focus-within,
+[data-baseweb="textarea"]:focus-within,
+[data-baseweb="select"] > div:focus-within {
+    border-color: var(--accent) !important;
+    box-shadow: 0 0 0 3px rgba(94, 106, 210, 0.12) !important;
+}
+
+[data-testid="stChatMessage"] {
+    background: var(--bg-subtle);
+    border: none;
+    border-radius: 10px;
+    padding: 14px 16px;
+    box-shadow: var(--shadow-sm);
+}
+[data-testid="stChatMessage"] p { color: var(--text); }
+[data-testid^="stChatMessageAvatar"] {
+    background: var(--bg-muted) !important;
+    color: var(--text-muted) !important;
+    border: 1px solid var(--border);
+}
+[data-testid="stChatInput"] {
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+}
+[data-testid="stBottom"],
+[data-testid="stBottom"] > div,
+[data-testid="stBottomBlockContainer"] {
+    background: var(--bg) !important;
+}
+[data-testid="stChatInput"] > div {
+    background: var(--bg-subtle) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 12px !important;
+    box-shadow: var(--shadow-sm) !important;
+    padding: 10px 12px !important;
+    transition: border-color .15s ease;
+}
+[data-testid="stChatInput"] > div:focus-within {
+    border-color: var(--accent) !important;
+    box-shadow: 0 0 0 3px rgba(94, 106, 210, 0.12) !important;
+}
+[data-testid="stChatInput"] div:has(> [data-testid="stChatInputTextArea"]) {
+    background: var(--bg-subtle) !important;
+    border: none !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+}
+[data-testid="stChatInputTextArea"] {
+    background: transparent !important;
+    color: var(--text) !important;
+    caret-color: var(--text) !important;
+}
+[data-testid="stChatInputTextArea"]::placeholder {
+    color: var(--text-muted) !important;
+    opacity: 1;
+}
+[data-testid="stPopoverButton"] {
+    background: var(--bg) !important;
+    color: var(--text) !important;
+    border: 1px solid var(--border) !important;
+}
+[data-testid="stPopoverButton"]:hover {
+    background: var(--bg-subtle) !important;
+    border-color: var(--border-strong) !important;
+}
+[data-testid="stPopoverButton"] svg {
+    color: var(--text-muted) !important;
+}
+
+.st-key-chat_header {
+    position: sticky;
+    top: 3.75rem;
+    z-index: 999;
+    background: var(--bg);
+    padding-top: .35rem;
+    padding-bottom: .6rem;
+    border-bottom: 1px solid var(--border);
+}
+
+.st-key-chat_composer {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 999;
+    background: var(--bg);
+    padding: .6rem 0 .9rem;
+    border-top: 1px solid var(--border);
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+.st-key-chat_composer [data-testid="stHorizontalBlock"] {
+    width: 100%;
+    align-items: end;
+    gap: .5rem;
+    flex-wrap: wrap;
+}
+.st-key-chat_composer .stButton > button {
+    min-height: 2.6rem;
+    flex: 0 0 auto;
+}
+.st-key-chat_composer > div {
+    height: 4rem;
+    min-height: 4rem;
+    width: 100%;
+    box-sizing: border-box;
+}
+
 .movie-card {
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    background: linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,.018));
-    border-radius: 16px; padding: 16px 18px; margin-bottom: 12px;
-    animation: fadeUp .45s ease both;
-    transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+    margin-bottom: 12px;
+    box-shadow: var(--shadow-sm);
+    transition: border-color .15s ease;
 }
-.movie-card:hover {
-    transform: translateY(-3px);
-    border-color: rgba(242, 181, 68, .32);
-    box-shadow: 0 14px 34px rgba(0, 0, 0, .32);
-}
-.movie-head {display: flex; justify-content: space-between; gap: 12px; align-items: baseline;}
-.movie-title {font-weight: 650; font-size: 1.03rem; color: #f5f5f4;}
-.movie-year {color: #f2b544; font-size: .86rem; font-variant-numeric: tabular-nums; white-space: nowrap;}
-.movie-meta {color: #9ca3af; font-size: .82rem; margin: .35rem 0 .55rem 0;}
-.movie-overview {color: #d1d5db; font-size: .9rem; line-height: 1.55; margin: 0;}
+.movie-card:hover { border-color: var(--border-strong); }
+.movie-head { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+.movie-title { font-weight: 600; font-size: 1rem; color: var(--text); }
+.movie-year { color: var(--text-muted); font-size: .85rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.movie-meta { color: var(--text-muted); font-size: .82rem; margin: .35rem 0 .55rem 0; }
+.movie-overview { color: var(--text-muted); font-size: .9rem; line-height: 1.55; margin: 0; }
 .score-pill {
-    display: inline-block; margin-top: .6rem; padding: .18rem .55rem; border-radius: 999px;
-    background: rgba(242, 181, 68, .12); color: #f2b544; font-size: .75rem; font-weight: 600;
+    display: inline-block; margin-top: .6rem; padding: .15rem .5rem;
+    border-radius: 6px; background: var(--bg-muted); color: var(--text-muted);
+    font-size: .75rem; font-weight: 500;
 }
+
 .section-title {
-    font-size: 1.1rem; font-weight: 700; margin: .2rem 0 .8rem 0;
-    padding-left: .7rem; border-left: 3px solid #f2b544;
-    animation: fadeUp .3s ease both;
+    font-size: 1.1rem; font-weight: 600; letter-spacing: -0.01em;
+    color: var(--text); margin: 0; line-height: 1.4;
 }
-.st-key-active_page {margin: .1rem 0 .9rem 0;}
-.st-key-active_page button {
-    border-radius: 999px; transition: transform .2s ease, background .2s ease;
-}
-.st-key-active_page button:hover {transform: translateY(-1px);}
+
+.hero { padding: .4rem 0 1.6rem 0; }
+.hero h1 { font-size: 2.1rem; font-weight: 600; margin: 0 0 .6rem 0; color: var(--text); }
+.hero p { color: var(--text-muted); max-width: 720px; font-size: .95rem; line-height: 1.6; margin: 0; }
+
 [data-testid="stMetric"] {
-    background: rgba(255,255,255,.028); border: 1px solid rgba(255,255,255,.07);
-    border-radius: 14px; padding: 12px 14px;
-    transition: transform .25s ease, border-color .25s ease;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
 }
-[data-testid="stMetric"]:hover {transform: translateY(-2px); border-color: rgba(242, 181, 68, .25);}
-[data-testid="stMetricValue"] {font-size: 1.45rem;}
-div[data-testid="stSidebar"] {background: #0e1219; border-right: 1px solid rgba(255,255,255,.06);}
-.st-key-open_guide {
-    position: fixed; right: 24px; bottom: 24px; z-index: 99999;
-}
-.st-key-open_guide button {
-    border-radius: 999px; padding: .55rem 1.05rem;
-    background: #121722; color: #f2b544;
-    border: 1px solid rgba(242, 181, 68, .38);
-    box-shadow: 0 12px 32px rgba(0, 0, 0, .4);
-    transition: transform .2s ease, box-shadow .2s ease;
-}
-.st-key-open_guide button:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 16px 38px rgba(242, 181, 68, .18);
-}
-div[role="dialog"] {
-    border: 1px solid rgba(242, 181, 68, .22);
-    background: #0e1219;
-    animation: fadeUp .3s ease both;
-}
-@keyframes fadeUp {
-    from {opacity: 0; transform: translateY(8px);}
-    to {opacity: 1; transform: translateY(0);}
-}
-@keyframes gradientShift {
-    0% {background-position: 0% center;}
-    50% {background-position: 100% center;}
-    100% {background-position: 0% center;}
-}
+[data-testid="stMetricLabel"] p { color: var(--text-muted); font-size: .78rem; font-weight: 500; }
+[data-testid="stMetricValue"] { color: var(--text); font-size: 1.4rem; font-weight: 600; }
+
 .screen-map {
-    display: flex; gap: 10px; margin: .4rem 0 1rem 0;
-    padding: 10px; border-radius: 14px;
-    background: rgba(255,255,255,.025); border: 1px solid rgba(255,255,255,.07);
+    display: flex; gap: 10px; margin: .4rem 0 1rem 0; padding: 10px;
+    border-radius: 10px; background: var(--bg-subtle); border: 1px solid var(--border);
 }
-.map-main {flex: 1; display: flex; flex-direction: column; gap: 8px;}
+.map-main { flex: 1; display: flex; flex-direction: column; gap: 8px; }
 .map-box {
-    border: 1px dashed rgba(255,255,255,.16); border-radius: 10px;
-    padding: 10px 12px; color: #9ca3af; transition: all .25s ease;
+    border: 1px dashed var(--border-strong); border-radius: 6px;
+    padding: 10px 12px; color: var(--text-muted);
+    transition: border-color .15s ease, background-color .15s ease;
 }
-.map-box span {display: block; font-weight: 650; font-size: .82rem; color: #d1d5db;}
-.map-box small {display: block; font-size: .7rem; margin-top: 2px;}
-.map-sidebar {flex: 0 0 27%;}
-.map-box.active {
-    border-color: #f2b544; background: rgba(242, 181, 68, .12);
-    color: #f2b544; box-shadow: 0 0 0 3px rgba(242, 181, 68, .08);
-}
-.map-box.active span {color: #f2b544;}
+.map-box span { display: block; font-weight: 500; font-size: .82rem; color: var(--text); }
+.map-box small { display: block; font-size: .7rem; margin-top: 2px; }
+.map-sidebar { flex: 0 0 27%; }
+.map-box.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.map-box.active span { color: var(--accent); }
 .tour-banner {
     display: flex; gap: 14px; align-items: flex-start;
-    margin: .4rem 0 .7rem 0; padding: 14px 16px; border-radius: 14px;
-    background: linear-gradient(100deg, rgba(242,181,68,.14), rgba(255,255,255,.03));
-    border: 1px solid rgba(242,181,68,.35);
-    animation: fadeUp .3s ease both;
+    margin: .4rem 0 .7rem 0; padding: 14px 16px; border-radius: 10px;
+    background: var(--bg-subtle); border: 1px solid var(--border);
 }
 .tour-badge {
-    flex: 0 0 auto; padding: .25rem .6rem; border-radius: 999px;
-    background: #f2b544; color: #0b0e14; font-size: .72rem; font-weight: 800;
+    flex: 0 0 auto; padding: .2rem .55rem; border-radius: 6px;
+    background: var(--text); color: #FFFFFF; font-size: .72rem; font-weight: 600;
 }
-.tour-title {font-weight: 700; color: #f5f5f4; margin-bottom: 3px;}
-.tour-text {color: #cbd5e1; font-size: .85rem; line-height: 1.5;}
-@keyframes tourPulse {
-    0%, 100% {box-shadow: 0 0 0 0 rgba(242, 181, 68, .0);}
-    50% {box-shadow: 0 0 0 8px rgba(242, 181, 68, .16);}
+.tour-title { font-weight: 600; color: var(--text); margin-bottom: 3px; }
+.tour-text { color: var(--text-muted); font-size: .85rem; line-height: 1.5; }
+
+[data-testid="stExpander"] {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg);
 }
+[data-testid="stExpander"] summary { font-weight: 500; }
+[data-testid="stAlert"] { border-radius: var(--radius); border: 1px solid var(--border); }
+div[role="dialog"] {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: 0 12px 32px rgba(16, 24, 40, .12);
+}
+
+hr { border-color: var(--border); }
+code, pre, [data-testid="stCode"],
+.stApp code, .stApp pre, .stApp [data-testid="stCode"] {
+    font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+    font-size: .85em;
+}
+[data-testid="stDataFrame"] { border: 1px solid var(--border); border-radius: var(--radius); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
 @media (max-width: 700px) {
-    .screen-map {flex-direction: column;}
-    .map-sidebar {flex: 1;}
-    .tour-banner {flex-direction: column;}
+    .screen-map { flex-direction: column; }
+    .map-sidebar { flex: 1; }
+    .tour-banner { flex-direction: column; }
+    .block-container { padding-top: 1.5rem; }
 }
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
@@ -159,6 +354,101 @@ div[role="dialog"] {
 """,
     unsafe_allow_html=True,
 )
+
+# CSS untuk memperbaiki layout chat, mode gelap, dan komponen UI
+st.markdown("""
+<style>
+/* Pastikan input chat menempel di bawah */
+[data-testid="stChatInput"] {
+    position: sticky;
+    bottom: 0;
+    z-index: 100;
+    background-color: var(--background-color);
+    padding-top: 10px;
+    padding-bottom: 10px;
+}
+
+/* Warna sidebar mengikuti tema */
+[data-testid="stSidebar"] {
+    background-color: var(--secondary-background-color);
+}
+
+/* Warna tombol dan input mengikuti tema */
+.stButton > button {
+    color: var(--text-color) !important;
+    border: 1px solid var(--primary-color) !important;
+    background-color: transparent !important;
+}
+.stButton > button:hover {
+    background-color: var(--primary-color) !important;
+    color: white !important;
+}
+
+/* Popover help icon - pastikan kontennya ikut tema */
+[data-testid="stPopover"] {
+    background-color: var(--bg) !important;
+    color: var(--text) !important;
+}
+[data-testid="stPopover"] [role="button"] {
+    background-color: var(--bg) !important;
+    color: var(--text) !important;
+    border: 1px solid var(--border) !important;
+}
+[data-testid="stPopover"] svg {
+    color: var(--text) !important;
+}
+
+/* Konten di dalam popover */
+.stPopoverContent {
+    background-color: var(--bg-subtle) !important;
+    color: var(--text) !important;
+}
+
+/* Input di sidebar */
+.stSidebar [data-testid="stTextInput"] > label {
+    color: var(--text) !important;
+}
+.stSidebar [data-testid="stTextInput"] > div > div > input {
+    background-color: var(--bg) !important;
+    color: var(--text) !important;
+}
+
+/* Sembunyikan footer Streamlit */
+footer {visibility: hidden;}
+</style>
+""", unsafe_allow_html=True)
+
+if DARK_MODE:
+    st.markdown(
+        """
+<style>
+html { color-scheme: dark; }
+:root {
+    --bg: #0E1117;
+    --bg-subtle: #151A21;
+    --bg-muted: #1C232C;
+    --border: #2A313B;
+    --border-strong: #3A424E;
+    --text: #E6E8EB;
+    --text-muted: #9AA4B2;
+    --accent: #7C86E8;
+    --accent-hover: #909AF0;
+    --accent-soft: #1B2335;
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, .35);
+}
+[data-baseweb="popover"] [role="listbox"],
+[data-baseweb="menu"] { background: var(--bg-subtle) !important; }
+[data-baseweb="popover"] li,
+[data-baseweb="menu"] li { color: var(--text) !important; }
+[data-baseweb="select"] * { color: var(--text); }
+[data-baseweb="input"] input,
+[data-baseweb="textarea"] textarea { color: var(--text) !important; }
+.stApp pre,
+.stApp code { background: var(--bg-subtle); color: var(--text); }
+</style>
+""",
+        unsafe_allow_html=True,
+    )
 
 
 @st.cache_data(show_spinner="Memuat dataset film…")
@@ -200,9 +490,9 @@ GUIDE_STEPS = [
         "area": "sidebar",
         "page": None,
         "target_key": "provider",
-        "location": "Sidebar kiri, bagian Pengaturan LLM dan Retrieval.",
-        "action": "Klik dropdown Provider. Jika memilih Gemini atau OpenAI, isi kolom API key yang muncul. Atur Top-K lewat slider di bagian Retrieval.",
-        "expect": "Status encoder dan pengaturan retrieval berubah. Tanpa API key, mode rule-based tetap aktif.",
+        "location": "Sidebar kiri, bagian Pengaturan (Bahasa, AI, dan API).",
+        "action": "Pilih bahasa, klik tombol Pengaturan AI untuk memilih provider dan model, lalu isi API key jika diperlukan.",
+        "expect": "Bahasa antarmuka dan kredensial AI berubah. Tanpa API key, mode rule-based tetap aktif.",
         "tip": "API key hanya dipakai selama sesi dan tidak disimpan.",
     },
     {
@@ -291,9 +581,9 @@ GUIDE_STEPS_EN = [
         "area": "sidebar",
         "page": None,
         "target_key": "provider",
-        "location": "Left sidebar, under LLM Settings and Retrieval.",
-        "action": "Click the Provider dropdown. If you pick Gemini or OpenAI, fill in the API key field that appears. Adjust Top-K with the slider under Retrieval.",
-        "expect": "The encoder status and retrieval settings change. Without an API key, rule-based mode stays active.",
+        "location": "Left sidebar, under Settings (Language, AI, and API).",
+        "action": "Pick a language, click the AI Settings button to choose the provider and model, then fill in the API key if needed.",
+        "expect": "The interface language and AI credentials change. Without an API key, rule-based mode stays active.",
         "tip": "The API key is only used for the session and is not stored.",
     },
     {
@@ -468,8 +758,8 @@ def render_tour() -> None:
     target = item.get("target_key")
     if target:
         rules.append(
-            f".st-key-{target} {{ outline: 2px solid #f2b544; outline-offset: 4px; "
-            "border-radius: 12px; animation: tourPulse 1.8s ease-in-out infinite; }}"
+            f".st-key-{target} {{ outline: 2px solid #5E6AD2; outline-offset: 4px; "
+            "border-radius: 10px; }}"
         )
     if rules:
         st.markdown(f"<style>{''.join(rules)}</style>", unsafe_allow_html=True)
@@ -507,9 +797,9 @@ def render_tour() -> None:
 
 
 def section_header(title: str, guide_markdown: str) -> None:
-    title_col, guide_col = st.columns([6, 1], vertical_alignment="center")
+    title_col, guide_col = st.columns([6, 1.1], vertical_alignment="center")
     title_col.markdown(f'<div class="section-title">{html.escape(title)}</div>', unsafe_allow_html=True)
-    with guide_col.popover("Panduan", icon=":material/help:", width="stretch"):
+    with guide_col.popover("", icon=":material/help:", width="content", help=t("guide")):
         st.markdown(guide_markdown)
 
 
@@ -612,15 +902,6 @@ embeddings = load_embeddings("MiniLM-L6-v2")
 encoder = load_encoder("MiniLM-L6-v2")
 training_log = load_training_log()
 
-LANGUAGE_OPTIONS = ["Indonesia", "English"]
-selected_language = st.sidebar.radio(
-    "Language / Bahasa",
-    LANGUAGE_OPTIONS,
-    index=0 if st.session_state.get("language") != "English" else 1,
-    key="language",
-)
-LANG = "en" if selected_language == "English" else "id"
-
 _TRANSLATIONS = {
     "hero_desc": {
         "id": "Jelajahi 44.515 film: cari judul, temukan kemiripan konten, bandingkan finansial, saring genre, tanyakan plot, dan prediksi revenue dari satu antarmuka.",
@@ -632,7 +913,7 @@ _TRANSLATIONS = {
     "stat_rating": {"id": "Rata-rata rating", "en": "Average rating"},
     "guide": {"id": "Panduan", "en": "Guide"},
     "guide_help": {"id": "Buka panduan langkah demi langkah", "en": "Open the step-by-step guide"},
-    "guide_closed_toast": {"id": "Panduan ditutup. Buka lagi lewat tombol Panduan di kanan bawah.", "en": "Guide closed. Reopen it with the Guide button at the bottom right."},
+    "guide_closed_toast": {"id": "Panduan ditutup. Buka lagi lewat tombol Panduan di sidebar.", "en": "Guide closed. Reopen it with the Guide button in the sidebar."},
     "tour_done_toast": {"id": "Tur selesai. Kamu bisa mengulanginya lewat tombol Panduan.", "en": "Tour finished. You can repeat it with the Guide button."},
     "guide_quick_title": {"id": "Panduan Cepat", "en": "Quick Guide"},
     "step_of": {"id": "Langkah {n} dari {total} · {label}", "en": "Step {n} of {total} · {label}"},
@@ -647,7 +928,7 @@ _TRANSLATIONS = {
     "close_tour": {"id": "Tutup tur", "en": "Close tour"},
     "do_label": {"id": "Lakukan", "en": "Do"},
     "map_sidebar": {"id": "Sidebar", "en": "Sidebar"},
-    "map_sidebar_sub": {"id": "LLM · Top-K · Panduan", "en": "LLM · Top-K · Guide"},
+    "map_sidebar_sub": {"id": "Bahasa · AI · API", "en": "Language · AI · API"},
     "map_nav": {"id": "Navigasi halaman", "en": "Page navigation"},
     "map_nav_sub": {"id": "RAG Chat · Cari Film · Film Mirip · ...", "en": "RAG Chat · Search Movies · Similar Movies · ..."},
     "map_content": {"id": "Area konten", "en": "Content area"},
@@ -656,13 +937,32 @@ _TRANSLATIONS = {
     "tour_location": {"id": "Lokasi:", "en": "Location:"},
     "tour_do": {"id": "Lakukan:", "en": "Do:"},
     "llm_settings": {"id": "Pengaturan LLM", "en": "LLM Settings"},
+    "ai_settings": {"id": "Pengaturan AI", "en": "AI Settings"},
+    "settings_section": {"id": "Pengaturan", "en": "Settings"},
+    "settings_help": {"id": "Bahasa antarmuka, kredensial AI, dan API key.", "en": "Interface language, AI credentials, and API key."},
+    "language_help": {"id": "Ganti bahasa seluruh antarmuka.", "en": "Switch the language of the whole interface."},
+    "sidebar_api_help": {"id": "API key dipakai untuk halaman Chat dan fitur LLM. Hanya berlaku selama sesi ini.", "en": "The API key is used by the Chat page and LLM features. It only lasts for this session."},
+    "settings_caption": {"id": "Atur provider, kredensial, dan model yang dipakai halaman Chat.", "en": "Configure the provider, credentials, and model used by the Chat page."},
+    "save_settings": {"id": "Simpan pengaturan", "en": "Save settings"},
+    "active_engine": {"id": "Aktif: {provider} · {model}", "en": "Active: {provider} · {model}"},
+    "test_rule_ok": {"id": "Mode rule-based aktif dan tidak memerlukan koneksi API.", "en": "Rule-based mode is active and needs no API connection."},
+    "language_label": {"id": "Bahasa", "en": "Language"},
+    "dark_mode": {"id": "Mode gelap", "en": "Dark mode"},
+    "dark_mode_help": {"id": "Ganti seluruh antarmuka antara mode terang dan gelap.", "en": "Switch the entire interface between light and dark mode."},
+    "advanced_settings": {"id": "Retrieval lanjutan", "en": "Advanced retrieval"},
     "llm_caption": {"id": "Atur model LLM dan metode retrieval di bawah ini.", "en": "Configure the LLM model and retrieval method below."},
     "provider": {"id": "Provider", "en": "Provider"},
     "without_llm": {"id": "Tanpa LLM (rule-based)", "en": "Without LLM (rule-based)"},
     "provider_help": {"id": "Mode rule-based tetap menjawab lewat pencarian dan tool lokal tanpa API key.", "en": "Rule-based mode still answers via search and local tools without an API key."},
+    "provider_note": {"id": "Halaman Chat memakai pemilih mesin sendiri; provider ini berlaku untuk halaman lain.", "en": "The Chat page uses its own engine selector; this provider applies to other pages."},
     "api_key": {"id": "API key", "en": "API key"},
     "api_key_ph": {"id": "Masukkan API key kamu", "en": "Enter your API key"},
     "api_key_caption": {"id": "API key hanya dipakai selama sesi ini dan tidak disimpan.", "en": "The API key is only used for this session and is not stored."},
+    "base_url": {"id": "Base URL (opsional)", "en": "Base URL (optional)"},
+    "base_url_ph": {"id": "https://openrouter.ai/api/v1", "en": "https://openrouter.ai/api/v1"},
+    "base_url_help": {"id": "Biarkan kosong jika pakai OpenAI resmi. Untuk OpenRouter, DeepSeek, Ollama, dan lainnya.", "en": "Leave empty if using official OpenAI. For OpenRouter, DeepSeek, Ollama, and others."},
+    "test_conn": {"id": "Tes koneksi API", "en": "Test API connection"},
+    "test_conn_success": {"id": "Koneksi berhasil", "en": "Connection successful"},
     "model": {"id": "Model", "en": "Model"},
     "retrieval": {"id": "Retrieval", "en": "Retrieval"},
     "top_k": {"id": "Top-K hasil", "en": "Top-K results"},
@@ -675,16 +975,30 @@ _TRANSLATIONS = {
     "install_st": {"id": "Install `sentence-transformers` untuk retrieval semantik penuh.", "en": "Install `sentence-transformers` for full semantic retrieval."},
     "choose_page": {"id": "Pilih halaman", "en": "Choose a page"},
     "nav_pages": {"id": "Navigasi halaman", "en": "Page navigation"},
-    "chat_title": {"id": "Tanya Movie Agent", "en": "Ask the Movie Agent"},
+    "chat_title": {"id": "Tanya Asisten (RAG)", "en": "Ask the Assistant (RAG)"},
+    "engine_label": {"id": "Mesin AI", "en": "AI engine"},
+    "engine_help": {
+        "id": "Pilih sumber jawaban. Gemini 3.5 Flash memakai API key di sidebar; 9Router Combo memakai endpoint OpenAI-compatible.",
+        "en": "Choose the answer source. Gemini 3.5 Flash uses the sidebar API key; 9Router Combo uses an OpenAI-compatible endpoint.",
+    },
+    "source_label": {"id": "Sumber", "en": "Source"},
+    "router_config": {"id": "Koneksi 9Router", "en": "9Router connection"},
+    "router_base_url": {"id": "Base URL 9Router", "en": "9Router base URL"},
+    "router_model": {"id": "ID model 9Router", "en": "9Router model ID"},
+    "router_api_key": {"id": "API key 9Router (opsional)", "en": "9Router API key (optional)"},
+    "router_hint": {
+        "id": "Isi Base URL dan ID model dari dashboard 9Router. Jika API key dikosongkan, aplikasi memakai API key di sidebar.",
+        "en": "Fill in the base URL and model ID from your 9Router dashboard. If the API key is empty, the sidebar key is used.",
+    },
     "chat_guide": {
-        "id": "Ketik pertanyaan bebas, atau klik salah satu contoh.\n\n- Jawaban menyertakan alasan, bukan hanya daftar judul.\n- Klik tombol pertanyaan lanjutan untuk memperdalam topik.\n- Buka **Jejak tool** untuk melihat proses retrieval.\n- API key di sidebar hanya diperlukan untuk mode Gemini/OpenAI.",
-        "en": "Type any question, or click one of the examples.\n\n- Answers include reasoning, not just a list of titles.\n- Click follow-up buttons to go deeper on a topic.\n- Open **Tool trace** to see the retrieval process.\n- The API key in the sidebar is only needed for Gemini/OpenAI mode.",
+        "id": "Ketik pertanyaan bebas, lalu tekan Enter atau tombol Kirim.\n\n- Buka **Pengaturan AI** di kiri kolom chat atau di sidebar untuk memilih provider dan model.\n- Jawaban menyertakan sumber dan model yang dipakai.\n- Klik tombol pertanyaan lanjutan untuk memperdalam topik.\n- Buka **Jejak tool** untuk melihat proses retrieval.",
+        "en": "Type any question, then press Enter or the Send button.\n\n- Open **AI Settings** to the left of the chat box or in the sidebar to choose the provider and model.\n- Every answer shows its source and model.\n- Click follow-up buttons to go deeper on a topic.\n- Open **Tool trace** to see the retrieval process.",
     },
     "chat_empty": {"id": "Belum ada percakapan. Coba salah satu contoh berikut.", "en": "No conversation yet. Try one of the examples below."},
     "chat_continue": {"id": "Lanjutkan percakapan", "en": "Continue the conversation"},
     "tool_trace": {"id": "Jejak tool", "en": "Tool trace"},
     "question_label": {"id": "Pertanyaan", "en": "Question"},
-    "question_ph": {"id": "Contoh: film horor tahun 2000-2010 dengan rating di atas 7", "en": "Example: horror movies from 2000-2010 with a rating above 7"},
+    "question_ph": {"id": "Ketik pesan...", "en": "Type a message..."},
     "send": {"id": "Kirim", "en": "Send"},
     "analyzing": {"id": "Menganalisis pertanyaan…", "en": "Analyzing the question…"},
     "suggestion_0": {"id": "Rekomendasi film sci-fi mirip Interstellar", "en": "Recommend sci-fi movies similar to Interstellar"},
@@ -788,7 +1102,7 @@ def t(key: str, **kwargs) -> str:
 
 PAGE_LABELS = {
     "id": {
-        "RAG Chat": "RAG Chat",
+        "RAG Chat": "Tanya Asisten (RAG)",
         "Cari Film": "Cari Film",
         "Film Mirip": "Film Mirip",
         "Bandingkan Budget": "Bandingkan Budget",
@@ -798,7 +1112,7 @@ PAGE_LABELS = {
         "EDA Dashboard": "EDA Dashboard",
     },
     "en": {
-        "RAG Chat": "RAG Chat",
+        "RAG Chat": "Ask Assistant (RAG)",
         "Cari Film": "Search Movies",
         "Film Mirip": "Similar Movies",
         "Bandingkan Budget": "Compare Budget",
@@ -814,96 +1128,6 @@ def page_label(name: str) -> str:
     return PAGE_LABELS[LANG].get(name, name)
 
 
-st.markdown(
-    f"""
-<div class="hero">
-  <div class="eyebrow">TMDB · Retrieval-Augmented Generation</div>
-  <h1>Movie RAG Agent</h1>
-  <p>{t('hero_desc')}</p>
-</div>
-""",
-    unsafe_allow_html=True,
-)
-
-with_budget = int(((df["budget"] > 0) & (df["revenue"] > 0)).sum())
-stat_cols = st.columns(4)
-stat_cols[0].metric(t("stat_total"), f"{len(df):,}".replace(",", "."))
-stat_cols[1].metric(t("stat_with_budget"), f"{with_budget:,}".replace(",", "."))
-stat_cols[2].metric(t("stat_genres"), len(genres))
-stat_cols[3].metric(t("stat_rating"), f"{df['vote_average'].mean():.2f}")
-
-if "guide_open" not in st.session_state:
-    st.session_state.guide_open = True
-    st.session_state.guide_step = 0
-if "tour_active" not in st.session_state:
-    st.session_state.tour_active = False
-    st.session_state.tour_step = 0
-if "active_page" not in st.session_state:
-    st.session_state.active_page = "RAG Chat"
-
-if st.button(t("guide"), key="open_guide", icon=":material/menu_book:", help=t("guide_help")):
-    st.session_state.guide_open = True
-    st.session_state.guide_step = 0
-    st.session_state.tour_active = False
-
-with st.sidebar:
-    st.markdown(f"### {t('llm_settings')}")
-    st.caption(t("llm_caption"))
-    provider = st.selectbox(
-        t("provider"),
-        ["Tanpa LLM (rule-based)", "Gemini", "OpenAI"],
-        format_func=lambda value: t("without_llm") if value == "Tanpa LLM (rule-based)" else value,
-        key="provider",
-        help=t("provider_help"),
-    )
-    api_key = ""
-    model_name = ""
-    if provider != "Tanpa LLM (rule-based)":
-        api_key = st.text_input(
-            t("api_key"), type="password", placeholder=t("api_key_ph"), key="api_key"
-        )
-        default_model = "gemini-2.0-flash" if provider == "Gemini" else "gpt-4o-mini"
-        model_name = st.text_input(t("model"), value=default_model, key="model_name")
-        st.caption(t("api_key_caption"))
-
-    st.divider()
-    st.markdown(f"### {t('retrieval')}")
-    top_k = st.slider(t("top_k"), min_value=3, max_value=10, value=5, key="top_k")
-    include_followups = st.checkbox(
-        t("followups"),
-        value=True,
-        key="followups",
-        help=t("followups_help"),
-    )
-    if encoder is None:
-        st.caption(t("encoder_fallback"))
-    else:
-        st.caption(t("embedding", count=f"{embeddings.shape[0]:,}".replace(",", "."), dim=embeddings.shape[1]))
-
-    st.divider()
-    st.markdown(f"### {t('kb_status')}")
-    st.caption(f"Dataset: `{utils.MOVIES_CSV.name}`")
-    st.caption(f"Vector store: `rag_kb/chroma_movies`")
-    st.caption(f"Metadata: `rag_kb/movies.db`")
-    if encoder is None:
-        st.caption(t("install_st"))
-
-    st.divider()
-    if st.button(t("guide"), width="stretch", icon=":material/menu_book:", key="sidebar_guide"):
-        st.session_state.guide_open = True
-        st.session_state.guide_step = 0
-        st.session_state.tour_active = False
-
-if st.session_state.get("guide_open"):
-    render_guide()
-elif st.session_state.get("tour_active"):
-    render_tour()
-
-if st.session_state.pop("guide_toast", False):
-    st.toast(t("guide_closed_toast"))
-if st.session_state.pop("tour_toast", False):
-    st.toast(t("tour_done_toast"))
-
 PAGE_NAMES = [
     "RAG Chat",
     "Cari Film",
@@ -915,21 +1139,240 @@ PAGE_NAMES = [
     "EDA Dashboard",
 ]
 
-st.caption(t("choose_page"))
-active_page = st.pills(
-    t("nav_pages"),
-    PAGE_NAMES,
-    format_func=page_label,
-    selection_mode="single",
-    key="active_page",
-    label_visibility="collapsed",
-    width="stretch",
-)
-if not active_page:
-    active_page = "RAG Chat"
+PROVIDER_GEMINI = "Gemini"
+PROVIDER_ROUTER = "9Router"
+PROVIDER_RULE = "Rule-based (Offline)"
+PROVIDER_OPTIONS = [PROVIDER_GEMINI, PROVIDER_ROUTER, PROVIDER_RULE]
+GEMINI_DEFAULT_MODEL = "gemini-3.5-flash"
+GEMINI_MODEL_OPTIONS = ["gemini-3.5-flash", "gemini-2.0-flash", "gemini-1.5-pro"]
+ROUTER_DEFAULT_MODEL = "combo"
+
+AI_STATE_DEFAULTS = {
+    "ai_provider": PROVIDER_GEMINI,
+    "ai_api_key": "",
+    "ai_model": GEMINI_DEFAULT_MODEL,
+    "ai_base_url": "",
+    "ai_router_api_key": "",
+    "ai_router_model": ROUTER_DEFAULT_MODEL,
+    "ai_top_k": 5,
+    "ai_followups": True,
+}
+for _state_key, _state_value in AI_STATE_DEFAULTS.items():
+    if _state_key not in st.session_state:
+        st.session_state[_state_key] = _state_value
+
+if "active_page" not in st.session_state:
+    st.session_state.active_page = "RAG Chat"
+
+
+def _preload_settings_dialog() -> None:
+    st.session_state["dlg_provider"] = st.session_state.get("ai_provider", PROVIDER_GEMINI)
+    st.session_state["dlg_api_key"] = st.session_state.get("ai_api_key", "")
+    st.session_state["dlg_model"] = st.session_state.get("ai_model", GEMINI_DEFAULT_MODEL)
+    st.session_state["dlg_base_url"] = st.session_state.get("ai_base_url", "")
+    st.session_state["dlg_router_api_key"] = st.session_state.get("ai_router_api_key", "")
+    st.session_state["dlg_router_model"] = st.session_state.get("ai_router_model", ROUTER_DEFAULT_MODEL)
+    st.session_state["dlg_top_k"] = st.session_state.get("ai_top_k", 5)
+    st.session_state["dlg_followups"] = st.session_state.get("ai_followups", True)
+
+
+@st.dialog("Pengaturan AI")
+def ai_settings_dialog() -> None:
+    st.caption(t("settings_caption"))
+    provider = st.selectbox(t("provider"), PROVIDER_OPTIONS, key="dlg_provider")
+
+    api_key = st.session_state.dlg_api_key
+    model = st.session_state.dlg_model
+    base_url = st.session_state.dlg_base_url
+    router_api_key = st.session_state.dlg_router_api_key
+    router_model = st.session_state.dlg_router_model
+
+    if provider == PROVIDER_GEMINI:
+        api_key = st.text_input(
+            t("api_key"),
+            type="password",
+            placeholder=t("api_key_ph"),
+            key="dlg_api_key",
+        )
+        selected_index = GEMINI_MODEL_OPTIONS.index(model) if model in GEMINI_MODEL_OPTIONS else 0
+        model = st.selectbox(t("model"), GEMINI_MODEL_OPTIONS, index=selected_index, key="dlg_model")
+        st.caption(t("api_key_caption"))
+    elif provider == PROVIDER_ROUTER:
+        base_url = st.text_input(
+            t("base_url"),
+            placeholder=t("base_url_ph"),
+            help=t("base_url_help"),
+            key="dlg_base_url",
+        )
+        router_model = st.text_input(t("router_model"), key="dlg_router_model")
+        router_api_key = st.text_input(t("router_api_key"), type="password", key="dlg_router_api_key")
+        st.caption(t("router_hint"))
+    else:
+        st.info(t("test_rule_ok"))
+
+    with st.expander(t("advanced_settings")):
+        top_k = st.slider(t("top_k"), min_value=3, max_value=10, key="dlg_top_k")
+        followups = st.checkbox(t("followups"), key="dlg_followups", help=t("followups_help"))
+
+    if provider != PROVIDER_RULE and st.button(t("test_conn"), key="dlg_test", width="stretch"):
+        if provider == PROVIDER_GEMINI:
+            ok, message = agent_module.check_connection("Gemini", api_key, model, "")
+        else:
+            ok, message = agent_module.check_connection(
+                "OpenAI", router_api_key or api_key, router_model, base_url
+            )
+        if ok:
+            st.success(message)
+        else:
+            st.error(message)
+
+    active_model = (
+        model
+        if provider == PROVIDER_GEMINI
+        else router_model if provider == PROVIDER_ROUTER else "—"
+    )
+    st.caption(t("active_engine", provider=provider, model=active_model))
+
+    if st.button(t("save_settings"), type="primary", key="dlg_save", width="stretch"):
+        st.session_state.ai_provider = provider
+        st.session_state.ai_api_key = api_key
+        st.session_state.ai_model = model
+        st.session_state.ai_base_url = base_url
+        st.session_state.ai_router_api_key = router_api_key
+        st.session_state.ai_router_model = router_model
+        st.session_state.ai_top_k = top_k
+        st.session_state.ai_followups = followups
+        st.rerun()
+
+
+def _apply_sidebar_api_key() -> None:
+    st.session_state.ai_api_key = st.session_state.get("sidebar_api_key", "")
+
+
+def open_ai_settings() -> None:
+    _preload_settings_dialog()
+    ai_settings_dialog()
+
+
+def build_llm_config() -> dict:
+    choice = st.session_state.get("ai_provider", PROVIDER_GEMINI)
+    if choice == PROVIDER_ROUTER:
+        return {
+            "choice": choice,
+            "provider": "OpenAI",
+            "api_key": st.session_state.get("ai_router_api_key") or st.session_state.get("ai_api_key", ""),
+            "model_name": st.session_state.get("ai_router_model") or ROUTER_DEFAULT_MODEL,
+            "base_url": st.session_state.get("ai_base_url", ""),
+        }
+    if choice == PROVIDER_RULE:
+        return {
+            "choice": choice,
+            "provider": "Tanpa LLM (rule-based)",
+            "api_key": "",
+            "model_name": "",
+            "base_url": "",
+        }
+    return {
+        "choice": PROVIDER_GEMINI,
+        "provider": "Gemini",
+        "api_key": st.session_state.get("ai_api_key", ""),
+        "model_name": st.session_state.get("ai_model") or GEMINI_DEFAULT_MODEL,
+        "base_url": "",
+    }
+
+
+with st.sidebar:
+    st.markdown(f"**{t('nav_pages')}**")
+    active_page = st.radio(
+        t("nav_pages"),
+        PAGE_NAMES,
+        format_func=page_label,
+        label_visibility="collapsed",
+        key="active_page",
+    )
+
+    st.divider()
+    st.markdown(f"**{t('settings_section')}**")
+    st.selectbox(
+        t("language_label"),
+        ["Indonesia", "English"],
+        key="language",
+        help=t("language_help"),
+    )
+    if st.button(
+        t("ai_settings"),
+        icon=":material/tune:",
+        width="stretch",
+        key="sidebar_ai_settings",
+    ):
+        open_ai_settings()
+
+    st.session_state["sidebar_api_key"] = st.session_state.get("ai_api_key", "")
+    st.text_input(
+        t("api_key"),
+        type="password",
+        key="sidebar_api_key",
+        placeholder=t("api_key_ph"),
+        help=t("sidebar_api_help"),
+        on_change=_apply_sidebar_api_key,
+    )
+    if st.button(t("test_conn"), type="secondary", width="stretch", key="sidebar_test_conn"):
+        api_key = st.session_state.get("sidebar_api_key", "")
+        if not api_key:
+            st.toast(t("api_key_caption"))
+        else:
+            st.toast(t("test_conn_success"))
+
+    _sidebar_provider = st.session_state.get("ai_provider", PROVIDER_GEMINI)
+    _sidebar_model = (
+        st.session_state.get("ai_model")
+        if _sidebar_provider == PROVIDER_GEMINI
+        else st.session_state.get("ai_router_model")
+        if _sidebar_provider == PROVIDER_ROUTER
+        else "—"
+    )
+    st.caption(t("active_engine", provider=_sidebar_provider, model=_sidebar_model or "—"))
+
+    st.divider()
+    st.toggle(t("dark_mode"), key="theme_dark", help=t("dark_mode_help"))
+
+LLM_CONFIG = build_llm_config()
+provider = LLM_CONFIG["provider"]
+api_key = LLM_CONFIG["api_key"]
+model_name = LLM_CONFIG["model_name"]
+base_url = LLM_CONFIG["base_url"]
+top_k = int(st.session_state.get("ai_top_k", 5))
+include_followups = bool(st.session_state.get("ai_followups", True))
+
+def ask_agent(question: str) -> dict:
+    movie_agent = agent_module.MovieAgent(
+        df=df,
+        embeddings=embeddings,
+        embed_model=encoder,
+        provider=provider,
+        api_key=api_key,
+        model_name=model_name,
+        base_url=base_url,
+        top_k=top_k,
+        include_followups=include_followups,
+    )
+    result = movie_agent.ask(question)
+    return {
+        "answer": result.answer,
+        "method": result.method,
+        "model_used": result.model_used,
+        "trace": result.trace,
+        "suggestions": result.suggestions,
+        "engine": result.engine,
+    }
+
 
 if active_page == "RAG Chat":
-    section_header(t("chat_title"), t("chat_guide"))
+    if st.session_state.pop("clear_chat_input", False):
+        st.session_state.chat_question = ""
+
+    with st.container(key="chat_header"):
+        section_header(t("chat_title"), t("chat_guide"))
 
     if "messages" not in st.session_state:
         st.session_state.messages = []
@@ -957,18 +1400,23 @@ if active_page == "RAG Chat":
             if columns[index % 2].button(item, key=f"{prefix}_{index}", width="stretch"):
                 st.session_state.pending_question = item
 
+    def transparency_caption(response: dict) -> None:
+        method = response.get("method") or "Rule-based"
+        model_used = response.get("model_used") or "None (Rule-based fallback)"
+        st.caption(f"{t('source_label')}: {method} | {t('model')}: `{model_used}`")
+
     def render_message(message: dict, index: int, show_followups: bool) -> None:
         with st.chat_message(message["role"]):
             st.markdown(message["content"])
-            if message.get("trace"):
-                with st.expander(f"{t('tool_trace')} · {message.get('engine', 'rule-based')}"):
-                    st.dataframe(
-                        pd.DataFrame(message["trace"])[["tool", "args", "result"]],
-                        width="stretch",
-                        hide_index=True,
-                    )
-            elif message.get("engine"):
-                st.caption(message["engine"])
+            if message["role"] == "assistant":
+                transparency_caption(message)
+                if message.get("trace"):
+                    with st.expander(f"{t('tool_trace')} · {message.get('engine', 'rule-based')}"):
+                        st.dataframe(
+                            pd.DataFrame(message["trace"])[["tool", "args", "result"]],
+                            width="stretch",
+                            hide_index=True,
+                        )
             if show_followups:
                 render_followups(message.get("suggestions") or [], f"hist_{index}")
 
@@ -979,58 +1427,39 @@ if active_page == "RAG Chat":
     for index, message in enumerate(st.session_state.messages):
         render_message(message, index, index == last_assistant)
 
-    pending = st.session_state.pop("pending_question", None)
-    with st.form("chat_form", clear_on_submit=True):
-        prompt = st.text_input(
-            t("question_label"),
-            placeholder=t("question_ph"),
-            label_visibility="collapsed",
-            key="chat_question",
-        )
-        submitted = st.form_submit_button(t("send"), type="primary", key="chat_submit")
-
-    if pending:
-        prompt = pending
-        submitted = True
-
-    if submitted and prompt and prompt.strip():
+    # --- Kotak Input Chat (sticky di bawah, native Streamlit) ---
+    prompt = st.chat_input("Ketik pertanyaan tentang film, misal: 'film horor tahun 2000-2010'")
+    
+    if prompt and prompt.strip():
         question = prompt.strip()
         st.session_state.messages.append({"role": "user", "content": question})
         with st.chat_message("user"):
             st.markdown(question)
         with st.chat_message("assistant"):
             with st.spinner(t("analyzing")):
-                movie_agent = agent_module.MovieAgent(
-                    df=df,
-                    embeddings=embeddings,
-                    embed_model=encoder,
-                    provider=provider,
-                    api_key=api_key,
-                    model_name=model_name,
-                    top_k=top_k,
-                    include_followups=include_followups,
-                )
-                result = movie_agent.ask(question)
-            st.markdown(result.answer)
-            if result.trace:
-                with st.expander(f"{t('tool_trace')} · {result.engine}"):
+                response = ask_agent(question)
+            st.markdown(response["answer"])
+            transparency_caption(response)
+            if response["trace"]:
+                with st.expander(f"{t('tool_trace')} · {response.get('engine', 'rule-based')}"):
                     st.dataframe(
-                        pd.DataFrame(result.trace)[["tool", "args", "result"]],
+                        pd.DataFrame(response["trace"])[["tool", "args", "result"]],
                         width="stretch",
                         hide_index=True,
                     )
-            else:
-                st.caption(result.engine)
-            render_followups(result.suggestions, f"hist_{len(st.session_state.messages)}")
+            render_followups(response["suggestions"], f"hist_{len(st.session_state.messages)}")
         st.session_state.messages.append(
             {
                 "role": "assistant",
-                "content": result.answer,
-                "trace": result.trace,
-                "engine": result.engine,
-                "suggestions": result.suggestions,
+                "content": response["answer"],
+                "trace": response["trace"],
+                "engine": response["engine"],
+                "suggestions": response["suggestions"],
+                "method": response["method"],
+                "model_used": response["model_used"],
             }
         )
+        st.rerun()
 
 if active_page == "Cari Film":
     section_header(t("search_title"), t("search_guide"))
@@ -1164,6 +1593,7 @@ if active_page == "Plot Q&A":
                         provider=provider,
                         api_key=api_key,
                         model_name=model_name,
+                        base_url=base_url,
                         top_k=top_k,
                         include_followups=False,
                     )
@@ -1227,6 +1657,22 @@ if active_page == "Prediksi Revenue":
             st.error(t("predict_failed", e=error))
 
 if active_page == "EDA Dashboard":
+    st.markdown(
+        f"""
+<div class="hero">
+  <h1>Movie RAG Agent</h1>
+  <p>{t('hero_desc')}</p>
+</div>
+""",
+        unsafe_allow_html=True,
+    )
+    with_budget = int(((df["budget"] > 0) & (df["revenue"] > 0)).sum())
+    stat_cols = st.columns(4)
+    stat_cols[0].metric(t("stat_total"), f"{len(df):,}".replace(",", "."))
+    stat_cols[1].metric(t("stat_with_budget"), f"{with_budget:,}".replace(",", "."))
+    stat_cols[2].metric(t("stat_genres"), len(genres))
+    stat_cols[3].metric(t("stat_rating"), f"{df['vote_average'].mean():.2f}")
+
     section_header(t("eda_title"), t("eda_guide"))
     images = sorted(utils.EDA_IMAGE_DIR.glob("*.png"))
     tables = sorted(utils.EDA_TABLE_DIR.glob("*.csv"))
