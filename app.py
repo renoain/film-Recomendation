@@ -1678,6 +1678,29 @@ if active_page == "Prediksi Revenue":
         if chosen_val is None:
             st.error(t("predict_failed", e="Semua model gagal predicting. Cek konsol untuk detail error."))
         else:
+            # === MODUL INTERPRETASI PREDIKSI REVENUE ===
+            roi_prediksi = chosen_val / float(budget) if budget > 0 else 0
+            
+            if roi_prediksi >= 3.0:
+                status = "Sangat Potensial! 🚀"
+                warna = "green"
+                penjelasan = f"Model memprediksi film ini akan mencetak revenue sekitar **${chosen_val:,.0f}**. Dengan ROI prediksi mencapai **{roi_prediksi:.2f}x**, film ini diproyeksikan menjadi *blockbuster* yang sangat menguntungkan!"
+            elif roi_prediksi >= 1.5:
+                status = "Cukup Aman 👍"
+                warna = "orange"
+                penjelasan = f"Prediksi revenue berada di angka **${chosen_val:,.0f}**. Dengan ROI **{roi_prediksi:.2f}x**, film ini diprediksi mampu menutup biaya produksi dan memberikan keuntungan yang sehat."
+            else:
+                status = "Berisiko Flop ⚠️"
+                warna = "red"
+                penjelasan = f"Hati-hati, model memprediksi revenue hanya sekitar **${chosen_val:,.0f}**. ROI yang didapat hanya **{roi_prediksi:.2f}x**. Film ini berisiko tidak menutup biaya produksi (flop)."
+            
+            catatan = "*(Catatan: Angka ini adalah estimasi revenue kotor (belum dipotong biaya marketing dan bagian bioskop).*)"
+            
+            st.markdown(f"### Status Prediksi: :{warna}[{status}]")
+            st.info(penjelasan)
+            st.caption(catatan)
+            # === AKHIR MODUL INTERPRETASI ===
+            
             metric_cols = st.columns(3)
             metric_cols[0].metric(t("predict_revenue"), utils.format_currency(chosen_val))
             metric_cols[1].metric(t("budget"), utils.format_currency(float(budget)))
