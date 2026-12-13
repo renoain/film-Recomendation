@@ -1637,34 +1637,6 @@ if active_page == "Genre & Tahun":
         mime="text/csv",
     )
 
-if active_page == "Plot Q&A":
-    section_header(t("plot_title"), t("plot_guide"))
-    plot_title = st.selectbox(t("choose_movie"), title_options, index=0, key="plot_title")
-    movie = utils.find_movie(plot_title, df)
-    if movie is not None:
-        tagline = str(movie.get("tagline") or "").strip()
-        st.markdown(f"**{movie['title']}** ({year_of(movie)}) · {genres_of(movie)} · {t('rating_short')} {float(movie.get('vote_average') or 0):.1f}")
-        if tagline:
-            st.markdown(f"> *{tagline}*")
-        st.write(movie.get("overview") or t("overview_missing"))
-        if provider != "Tanpa LLM (rule-based)" and api_key:
-            if st.button(t("llm_summary"), type="primary"):
-                with st.spinner(t("summarizing")):
-                    movie_agent = agent_module.MovieAgent(
-                        df=df,
-                        embeddings=embeddings,
-                        embed_model=encoder,
-                        provider=provider,
-                        api_key=api_key,
-                        model_name=model_name,
-                        base_url=base_url,
-                        top_k=top_k,
-                        include_followups=False,
-                    )
-                    result = movie_agent.ask(f"Jelaskan plot film {movie['title']} secara ringkas.")
-                st.markdown(result.answer)
-                st.caption(result.engine)
-
 if active_page == "Prediksi Revenue":
     section_header(t("predict_title"), t("predict_guide"))
     model_options = [item["model"] for item in training_log] or utils.TRAINING_MODELS
