@@ -1531,12 +1531,15 @@ if active_page == "Bandingkan Budget":
         ).set_index("Film")
         st.bar_chart(chart, height=320)
 
-        # Generate narrative insight from Python backend
-        narasi_roi, edukasi = utils.generate_budget_insight(
-            first["title"], first["title"],  # title1, title2
-            first["budget"], first["revenue"],
-            second["budget"], second["revenue"],
-        )
+        # Arti perbandingan ROI dan revenue
+        roi_first = first["roi"] if first.get("roi") else 0
+        roi_second = second["roi"] if second.get("roi") else 0
+        if roi_first > roi_second:
+            roi_narasi = f"ROI film **{first['title']}** lebih tinggi (**{roi_first:.2f}x** vs **{roi_second:.2f}x**), artinya setiap 1 USD budget di **{first['title']}** menghasilkan sekitar {roi_first:.2f} USD pendapatan kotor."
+        elif roi_second > roi_first:
+            roi_narasi = f"ROI film **{second['title']}** lebih tinggi (**{roi_second:.2f}x** vs **{roi_first:.2f}x**), artinya setiap 1 USD budget di **{second['title']}** menghasilkan sekitar {roi_second:.2f} USD pendapatan kotor."
+        else:
+            roi_narasi = f"Keduanya memiliki ROI yang sama (**{roi_first:.2f}x**). Setiap 1 USD budget menghasilkan sekitar {roi_first:.2f} USD pendapatan kotor."
 
         # Arti perbandingan ini - selisih budget & revenue
         b_diff = abs(first["budget"] - second["budget"])
@@ -1557,8 +1560,20 @@ if active_page == "Bandingkan Budget":
 
         st.caption(arts_budget)
         st.caption(arts_revenue)
-        st.caption(narasi_roi)
-        st.caption(edukasi)
+        st.caption(roi_narasi)
+
+        # Perilaku nyata saat data kosong atau tidak valid
+        if first["budget"] == 0 or second["budget"] == 0 or first["revenue"] == 0 or second["revenue"] == 0:
+            if first["budget"] > 0 and first["budget"] < 1000:
+                st.warning(f"Budget film **{first['title']}** di bawah 1000 USD, data kemungkinan tidak akurat sehingga ROI tidak bisa dipercaya.")
+            if second["budget"] > 0 and second["budget"] < 1000:
+                st.warning(f"Budget film **{second['title']}** di bawah 1000 USD, data kemungkinan tidak akurat sehingga ROI tidak bisa dipercaya.")
+            if first["revenue"] == 0:
+                st.caption(f"Revenue film **{first['title']}** tidak tersedia (0), data tidak bisa dibandingkan.")
+            if second["revenue"] == 0:
+                st.caption(f"Revenue film **{second['title']}** tidak tersedia (0), data tidak bisa dibandingkan.")
+            if (first["budget"] == 0 or first["budget"] < 1000 or first["revenue"] == 0) and (second["budget"] == 0 or second["budget"] < 1000 or second["revenue"] == 0):
+                st.caption("Tidak dapat melakukan perbandingan lengkap karena adanya data yang tidak tersedia.")
 
         # Keterangan singkat ROI
         st.caption(
@@ -1568,29 +1583,6 @@ if active_page == "Bandingkan Budget":
                 en="ROI = revenue / budget. This is not net profit, marketing costs and theater share are not included. Numbers are not adjusted for inflation, so films from different years are not directly comparable.",
             )
         )
-
-        # Data kosong
-        if first["budget"] == 0 or second["budget"] == 0 or first["revenue"] == 0 or second["revenue"] == 0:
-            st.caption(
-                t(
-                    "data_kosong",
-                    id="Di dataset ini nilai 0 berarti tidak ada data. Kalau budget atau revenue 0, tampilkan 'Data tidak tersedia', jangan $0, sebutkan film mana, dan jangan simpulkan pemenang untuk nilai itu. Kalau budget di bawah 1000 USD, beri peringatan bahwa datanya kemungkinan keliru sehingga ROI tidak bisa dipercaya.",
-                    en="In this dataset, 0 means no data. If budget or revenue is 0, display 'Data tidak tersedia', not $0, mention which film, and do not conclude a winner for that value. If budget under 1000 USD, warn that data may be unreliable so ROI cannot be trusted.",
-                )
-            )
-
-        # Ganti caption lama agar tidak dobel
-        if first["budget"] > 0 and second["budget"] > 0 and first["revenue"] > 0 and second["revenue"] > 0:
-            st.caption(
-                t(
-                    "budget_diff",
-                    id="",
-                    b=utils.format_currency(b_diff),
-                    r=utils.format_currency(r_diff),
-                )
-            )
-        else:
-            st.caption("")
 
 if active_page == "Genre & Tahun":
     section_header(t("genre_title"), t("genre_guide"))
@@ -1690,79 +1682,59 @@ if active_page == "Prediksi Revenue":
                     if not subset.empty and subset["revenue"].sum() > 0:
                         avg_revenue_by_genre[g] = subset["revenue"].mean()
 
-            # --- Tentukan status & narasi rule-based ---
+            # --- Tentukan status & narasi rule-based (tanpa LLM) ---
             if roi_prediksi >= 3.0:
                 status = "Sangat Potensial! 🚀"
                 warna = "green"
-                penjelasan_base = f"Model memprediksi film ini akan mencetak revenue sekitar **${chosen_val:,.0f}**. Dengan ROI prediksi mencapai **{roi_prediksi:.2f}x**, film ini diproyeksikan menjadi *blockbuster* yang sangat menguntungkan!"
-                penjelasan = penjelasan_base
+                penjelasan = f"Model memprediksi film ini akan mencetak revenue sekitar **${chosen_val:,.0f}**. Dengan ROI prediksi mencapai **{roi_prediksi:.2f}x**, film ini diproyeksikan memiliki performa sangat baik."
             elif roi_prediksi >= 1.5:
                 status = "Cukup Aman 👍"
                 warna = "orange"
-                penjelasan_base = f"Prediksi revenue berada di angka **${chosen_val:,.0f}**. Dengan ROI **{roi_prediksi:.2f}x**, film ini diprediksi mampu menutup biaya produksi dan memberikan keuntungan yang sehat."
-                # Tambahkan konteks genre jika tersedia
-                genre_context = ""
-                if main_genre in avg_revenue_by_genre:
-                    avg = avg_revenue_by_genre[main_genre]
-                    if chosen_val > avg * 2:
-                        genre_context = f" Genre **{main_genre}** biasanya menghasilkan revenue rata-rata **${avg:,.0f}**, jadi prediksi ini **lebih dari lipat lipat** rata-rata untuk genre ini."
-                    elif chosen_val > avg:
-                        genre_context = f" Genre **{main_genre}** biasanya menghasilkan revenue rata-rata **${avg:,.0f}**, jadi prediksi ini **melebihi** rata-rata untuk genre ini."
-                    else:
-                        genre_context = f" Genre **{main_genre}** biasanya menghasilkan revenue rata-rata **${avg:,.0f}**, jadi prediksi ini di bawah rata-rata untuk genre ini."
-                penjelasan = penjelasan_base + genre_context
+                penjelasan = f"Prediksi revenue berada di angka **${chosen_val:,.0f}**. Dengan ROI **{roi_prediksi:.2f}x**, film ini diprediksi mampu menutup biaya produksi."
             else:
                 status = "Berisiko Flop ⚠️"
                 warna = "red"
-                penjelasan_base = f"Hati-hati, model memprediksi revenue hanya sekitar **${chosen_val:,.0f}**. ROI yang didapat hanya **{roi_prediksi:.2f}x**. Film ini berisiko tidak menutup biaya produksi (flop)."
-                # Tambahkan saran penghematan atau evaluasi
-                saran = " *💡 Saran: Pertimbangkan untuk menurunkan budget produksi atau memperbaiki strategi pemasaran sebelum produksi.*"
-                penjelasan = penjelasan_base + saran
+                penjelasan = f"Hati-hati, model memprediksi revenue hanya sekitar **${chosen_val:,.0f}**. ROI yang didapat hanya **{roi_prediksi:.2f}x**. Film ini berisiko tidak menutup biaya produksi."
 
-            catatan = "*(Catatan: Angka ini adalah estimasi revenue kotor (belum dipotong biaya marketing dan bagian bioskop).*)"
+            # Tampilkan MAE dari training log jika tersedia
+            mae_info = ""
+            if training_log:
+                mae_vals = [m.get("mae", 0) for m in training_log if m.get("mae") is not None]
+                if mae_vals:
+                    mae_avg = sum(mae_vals) / len(mae_vals)
+                    mae_info = f" **Catatan model:** rata-rata selisih prediksi (MAE) pada data uji sekitar **${mae_avg:,.0f}**."
+                    if chosen_val and mae_avg > chosen_val:
+                        mae_info += " *⚠️ Peringatan: MAE model lebih besar dari prediksi revenue, akurasi prediksi perlu divisi.*"
 
-            # --- Opsi LLM interpretation jika API key aktif ---
-            gunakan_llm = (
-                provider != "Tanpa LLM (rule-based)"
-                and api_key
-                and st.session_state.get("ai_provider") != "Rule-based (Offline)"
-            )
+            catatan = "*(Catatan: Angka ini adalah estimasi revenue kotor (belum dipotong biaya marketing dan bagian bioskop).)*"
 
-            if gunakan_llm:
-                with st.spinner("Menganalisis dengan AI..."):
-                    prompt_llm = f"""
-                    Anda adalah analyst film. Berdasarkan data berikut, berikan 2-3 kalimat analisis hasil prediksi revenue:
-                    
-                    Budget: ${budget_val:,.0f}
-                    Prediksi Revenue: ${chosen_val:,.0f}
-                    ROI: {roi_prediksi:.2f}x
-                    Rating: {float(vote_average):.1f}/10
-                    Popularitas: {float(popularity):.1f}
-                    Genre: {main_genre}
-                    Tahun: {release_year}
-                    
-    Tolong berikan:
-    1. Apakah prediksi ini bagus atau buruk?
-    2. Alasan singkat mengapa?
-    3. Saran satu langkah praktis bagi pengembang film?
-    
-    Gunakan bahasa profesional namun mudah dimengerti. Jangan tulis rumus matematika.
-                    """
-                    try:
-                        llm_response = ask_agent(prompt_llm)
-                        penjelasan = llm_response["answer"]
-                        # Tambahkan tanda bahwa ini dari AI
-                        penjelasan += f"\n\n*Analisis menggunakan {provider} • {model_name or '—'}*"
-                    except Exception as e:
-                        # Fallback ke rule-based jika LSM gagal
-                        st.warning(f"AI analysis gagal: {e}. Menggunakan analisis rule-based.")
-                        gunakan_llm = False
+            # Kalau budget kecil, beri peringatan
+            if budget_val > 0 and budget_val < 1000:
+                st.warning(f"Budget inputan Rp {budget_val:,.0f} tergolong sangat kecil. Prediksi ROI kemungkinan tidak akurat karena data latih mayor memiliki budget lebih besar.")
 
             st.markdown(f"### Status Prediksi: :{warna}[{status}]")
-            st.info(penjelasan)
+            st.info(penjelasan + mae_info)
             st.caption(catatan)
-            # === AKHIR MODUL INTERPRETASI ===
-            
+
+            # Expander "Cara mengisi"
+            with st.expander("Cara mengisi input prediksi"):
+                st.markdown(f"""
+                **Budget (USD):** Budget produksi film dalam dollar AS. 
+                *Catatan: Fitur popularity, rating, dan vote count baru tersedia setelah film dirilis di bioskop. Input budget ini digunakan model untuk memperkirakan revenue potensial.*
+                
+                **Runtime (menit):** Durasi total film.
+                
+                **Popularity:** Skor popularitas TMDB (0-100+), semakin tinggi semakin populer.
+                
+                **Rating (0-10):** Rating rata-rata dari pengguna.
+                
+                **Vote count:** Jumlah total voting.
+                
+                **Genre utama:** Genre utama film berdasarkan TMDB.
+                
+                **Tahun rilis:** Tahun film akan dirilis.
+                """)
+
             metric_cols = st.columns(3)
             metric_cols[0].metric(t("predict_revenue"), utils.format_currency(chosen_val))
             metric_cols[1].metric(t("budget"), utils.format_currency(budget_val))
