@@ -356,7 +356,7 @@ def load_training_log() -> list[dict]:
 def best_model_name() -> str:
     models = load_training_log()
     if not models:
-        return "gradient_boosting"
+        return "random_forest"
     return max(models, key=lambda item: item.get("r2", 0))["model"]
 
 
@@ -369,7 +369,7 @@ def predict_revenue(payload: dict, model_name: str) -> float:
         "popularity": float(payload.get("popularity", 0) or 0),
         "vote_average": float(payload.get("vote_average", 0) or 0),
         "vote_count": float(payload.get("vote_count", 0) or 0),
-        "main_genre": str(payload.get("main_genre", "[") or "["),
+        "main_genre": str(payload.get("main_genre", "Unknown") or "Unknown"),
         "decade": f"{decade}.0",
     }
     frame = pd.DataFrame([row], columns=FEATURE_COLUMNS)

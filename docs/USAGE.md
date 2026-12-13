@@ -62,7 +62,7 @@ Pilih film untuk melihat overview dan tagline. Jika provider LLM aktif, tombol *
 
 Isi budget, runtime, popularitas, rating, vote count, genre, dan tahun rilis. Aplikasi menampilkan prediksi model terpilih, perbandingan keempat model, dan prediksi ROI terhadap budget.
 
-Catatan: encoder genre pada artefak hanya mengenali satu kategori, sehingga genre belum mengubah prediksi. Model terbaik adalah `gradient_boosting` dengan R² 0.7637.
+Catatan: encoder genre pada artefak hanya mengenali satu kategori, sehingga genre belum memengaruhi prediksi. Model terbaik adalah `random_forest` dengan R² 0.7686, disusul `gradient_boosting` dengan R² 0.7635.
 
 ## Halaman EDA Dashboard
 

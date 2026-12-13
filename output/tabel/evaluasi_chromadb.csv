@@ -1,0 +1,26 @@
+query,rank,title,genre,recall,mrr
+a movie about dreams and the subconscious,1,Waking Life,"['Animation', 'Drama']",0.0,0.0
+a movie about dreams and the subconscious,2,Dream,"['Drama', 'Science Fiction']",0.0,0.0
+a movie about dreams and the subconscious,3,Dream Work,[],0.0,0.0
+a movie about dreams and the subconscious,4,Nightmare,['Horror'],0.0,0.0
+a movie about dreams and the subconscious,5,In Dreams,"['Drama', 'Thriller']",0.0,0.0
+epic space adventure,1,Star Trek Beyond,"['Action', 'Adventure', 'Science Fiction']",0.0,0.0
+epic space adventure,2,Infini,"['Horror', 'Science Fiction', 'Thriller']",0.0,0.0
+epic space adventure,3,Epic,"['Animation', 'Adventure', 'Family', 'Fantasy']",0.0,0.0
+epic space adventure,4,Manhunt in Space,"['Science Fiction', 'Adventure', 'Family']",0.0,0.0
+epic space adventure,5,Prometheus,"['Science Fiction', 'Adventure', 'Mystery']",0.0,0.0
+a tragic love story,1,Doomed Love,"['Romance', 'Drama']",0.0,0.0
+a tragic love story,2,In Lieu of Flowers,"['Comedy', 'Drama', 'Romance']",0.0,0.0
+a tragic love story,3,A Beautiful Life,"['Drama', 'Romance']",0.0,0.0
+a tragic love story,4,Dedication,"['Comedy', 'Drama', 'Romance']",0.0,0.0
+a tragic love story,5,That Certain Woman,"['Drama', 'Romance']",0.0,0.0
+superhero movie based on comics,1,Superhero Movie,"['Action', 'Comedy', 'Science Fiction']",0.0,0.0
+superhero movie based on comics,2,Superheroes: A Never-Ending Battle,['Documentary'],0.0,0.0
+superhero movie based on comics,3,Hero at Large,"['Action', 'Comedy', 'Drama']",0.0,0.0
+superhero movie based on comics,4,Confessions of a Superhero,['Documentary'],0.0,0.0
+superhero movie based on comics,5,LEGO DC Comics Super Heroes: Justice League - Gotham City Breakout,"['Adventure', 'Animation', 'Action']",0.0,0.0
+animated movie for the whole family,1,Family Film,[],0.0,0.0
+animated movie for the whole family,2,Darlings!,"['Comedy', 'Thriller']",0.0,0.0
+animated movie for the whole family,3,A Flying Ship,"['Animation', 'Family']",0.0,0.0
+animated movie for the whole family,4,It Runs in the Family,"['Comedy', 'Drama', 'Family']",0.0,0.0
+animated movie for the whole family,5,Gena the Crocodile,"['Animation', 'Family']",0.0,0.0

@@ -1,0 +1,73 @@
+model,query,rank,title,similarity,kunci_jawaban
+st1,a movie about dreams and the subconscious,1,Waking Life,0.6816611289978027,False
+st1,a movie about dreams and the subconscious,2,Dream,0.6212382316589355,False
+st1,a movie about dreams and the subconscious,3,Nightmare,0.6116262078285217,False
+st1,a movie about dreams and the subconscious,4,Dream Demon,0.6019306182861328,False
+st1,a movie about dreams and the subconscious,5,Don't Die Without Telling Me Where You're Going,0.5881032943725586,False
+st1,a movie about dreams and the subconscious,1278,Inception,0.35026824474334717,True
+st1,epic space adventure,1,The Iron Glove,0.5674270987510681,False
+st1,epic space adventure,2,National Geographic: Journey to the Edge of the Universe,0.5615520477294922,False
+st1,epic space adventure,3,"10,000 BC",0.5369880199432373,False
+st1,epic space adventure,4,Star Trek Beyond,0.5192229151725769,False
+st1,epic space adventure,5,Dante 01,0.5169541835784912,False
+st1,epic space adventure,28,Interstellar,0.46151846647262573,True
+st1,epic space adventure,13667,The Martian,0.18652889132499695,True
+st1,a tragic love story,1,Fireflies in the Garden,0.7181663513183594,False
+st1,a tragic love story,2,In Lieu of Flowers,0.7063806056976318,False
+st1,a tragic love story,3,Message in a Bottle,0.6998913288116455,False
+st1,a tragic love story,4,Winter Cherries,0.6866128444671631,False
+st1,a tragic love story,5,The Longest Ride,0.6834430694580078,False
+st1,a tragic love story,9386,Titanic,0.3114108443260193,True
+st1,a tragic love story,2373,Cinema Paradiso,0.4069088101387024,True
+st1,superhero movie based on comics,1,Hero at Large,0.6115481853485107,False
+st1,superhero movie based on comics,2,Baji,0.6025233268737793,False
+st1,superhero movie based on comics,3,Superhero Movie,0.598514199256897,False
+st1,superhero movie based on comics,4,"Look, Up in the Sky: The Amazing Story of Superman",0.5878527760505676,False
+st1,superhero movie based on comics,5,Atom Man vs Superman,0.5758126378059387,False
+st1,superhero movie based on comics,1056,Iron Man,0.32882440090179443,True
+st1,superhero movie based on comics,915,The Avengers,0.3357611298561096,True
+st1,superhero movie based on comics,486,Avengers: Age of Ultron,0.364098459482193,True
+st1,animated movie for the whole family,1,Pooh's Grand Adventure: The Search for Christopher Robin,0.5845973491668701,False
+st1,animated movie for the whole family,2,The Wedding March,0.5831490159034729,False
+st1,animated movie for the whole family,3,Prehysteria!,0.5777260065078735,False
+st1,animated movie for the whole family,4,Do I Have to Take Care of Everything?,0.5672418475151062,False
+st1,animated movie for the whole family,5,Kerosene Salesman's Wife,0.565139889717102,False
+st1,animated movie for the whole family,10105,Toy Story,0.22093713283538818,True
+st1,animated movie for the whole family,26590,Inside Out,0.12688380479812622,True
+st1,animated movie for the whole family,5325,Frozen,0.2645164430141449,True
+st2,a movie about dreams and the subconscious,1,Waking Life,0.7159302830696106,False
+st2,a movie about dreams and the subconscious,2,Echoes,0.7001191973686218,False
+st2,a movie about dreams and the subconscious,3,Dream,0.6846189498901367,False
+st2,a movie about dreams and the subconscious,4,Before I Wake,0.6760878562927246,False
+st2,a movie about dreams and the subconscious,5,The Edge of Dreaming,0.6697374582290649,False
+st2,a movie about dreams and the subconscious,1998,Inception,0.42460930347442627,True
+st2,epic space adventure,1,Crumbs,0.6912014484405518,False
+st2,epic space adventure,2,Space Station 3D,0.6688054800033569,False
+st2,epic space adventure,3,"Captain Video, Master of the Stratosphere",0.6575732827186584,False
+st2,epic space adventure,4,Forbidden Planet,0.6426815986633301,False
+st2,epic space adventure,5,Journey to Space,0.6411871314048767,False
+st2,epic space adventure,13,Interstellar,0.6093389391899109,True
+st2,epic space adventure,1942,The Martian,0.3524686098098755,True
+st2,a tragic love story,1,Doomed Love,0.7917093634605408,False
+st2,a tragic love story,2,Winter Cherries,0.790642261505127,False
+st2,a tragic love story,3,Spieltrieb,0.7667645812034607,False
+st2,a tragic love story,4,Fireflies in the Garden,0.756714940071106,False
+st2,a tragic love story,5,Egomania: Island Without Hope,0.7543931007385254,False
+st2,a tragic love story,4377,Titanic,0.3961448669433594,True
+st2,a tragic love story,5453,Cinema Paradiso,0.3813616633415222,True
+st2,superhero movie based on comics,1,Confessions of a Superhero,0.7173142433166504,False
+st2,superhero movie based on comics,2,Supersonic Man,0.6941937208175659,False
+st2,superhero movie based on comics,3,"Look, Up in the Sky: The Amazing Story of Superman",0.6799643039703369,False
+st2,superhero movie based on comics,4,Baji,0.6667287349700928,False
+st2,superhero movie based on comics,5,Superhero Movie,0.6602661609649658,False
+st2,superhero movie based on comics,3689,Iron Man,0.3377876281738281,True
+st2,superhero movie based on comics,15454,The Avengers,0.2178405523300171,True
+st2,superhero movie based on comics,1862,Avengers: Age of Ultron,0.37990909814834595,True
+st2,animated movie for the whole family,1,The Wedding March,0.6194372773170471,False
+st2,animated movie for the whole family,2,Pooh's Grand Adventure: The Search for Christopher Robin,0.6140321493148804,False
+st2,animated movie for the whole family,3,Gertie the Dinosaur,0.6119844913482666,False
+st2,animated movie for the whole family,4,Aglaya,0.6077547073364258,False
+st2,animated movie for the whole family,5,A Is for Autism,0.6024985313415527,False
+st2,animated movie for the whole family,3073,Toy Story,0.3404153883457184,True
+st2,animated movie for the whole family,32857,Inside Out,0.09660756587982178,True
+st2,animated movie for the whole family,4454,Frozen,0.31537333130836487,True

@@ -108,7 +108,7 @@ Buka `http://localhost:8501`, lalu masukkan API key di sidebar bila ingin memaka
 
 ## Catatan Model
 
-Model terbaik adalah `gradient_boosting` dengan R² 0.7637. Encoder genre pada artefak hanya mengenali satu kategori, sehingga genre belum memengaruhi prediksi revenue. Fitur numerik dan dekade tetap berkontribusi.
+Model terbaik adalah `random_forest` dengan R² 0.7686, disusul `gradient_boosting` dengan R² 0.7635 (satu kali pembagian data latih dan uji). Genre utama ikut menjadi fitur, tetapi kontribusinya kecil.
 
 ## Lisensi
 
@@ -116,6 +116,4 @@ Dataset digunakan untuk tujuan akademik. Kode proyek bebas digunakan untuk pembe
 
 ## Tim
 
-- [Nama Anggota 1]
-- [Nama Anggota 2]
-- [Nama Anggota 3]
+Proyek individu: OpenCode Assistant
