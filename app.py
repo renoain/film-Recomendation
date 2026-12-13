@@ -1018,7 +1018,7 @@ _TRANSLATIONS = {
     "similar_title": {"id": "Rekomendasi film mirip", "en": "Similar movie recommendations"},
     "similar_guide": {
         "id": "Pilih film acuan dari daftar 800 film terpopuler.\n\n- Kemiripan memakai embedding overview dan tagline.\n- Persentase tinggi berarti kontennya dekat, bukan jaminan kualitas.\n- Naikkan jumlah rekomendasi untuk melihat lebih banyak kandidat.",
-        "en": "Pick a reference movie from the 800 most popular titles.\n\n- Similarity uses overview, genre, and tagline embeddings.\n- A high percentage means close content, not a quality guarantee.\n- Increase the number of recommendations to see more candidates.",
+        "en": "Pick a reference movie from the 800 most popular titles.\n\n- Similarity uses overview and tagline embeddings.\n- A high percentage means close content, not a quality guarantee.\n- Increase the number of recommendations to see more candidates.",
     },
     "reference_movie": {"id": "Film acuan", "en": "Reference movie"},
     "amount": {"id": "Jumlah", "en": "Amount"},

@@ -66,13 +66,13 @@ Mode `Tanpa LLM (rule-based)` tetap berfungsi tanpa API key: pertanyaan diruteka
 - Scikit-learn dan XGBoost untuk empat model regresi revenue
 - Gemini atau OpenAI untuk jawaban generatif dengan function calling
 
-Retrieval di aplikasi memakai matriks `embeddings_st1.npy` yang sama dengan isi ChromaDB. Ini membuat pencarian cepat tanpa membuka vector store setiap request. Jika `sentence-transformers` tidak tersedia, aplikasi otomatis memakai TF-IDF.
+Retrieval di aplikasi memakai matriks `embeddings_st1.npy` (embedding overview dan tagline). Koleksi ChromaDB dibuat terpisah dari judul, genre, dan konten, dan tidak dipakai aplikasi saat berjalan.
 
 ## Quick Start
 
 ```bash
 git clone https://github.com/renoain/film-recomendation.git
-cd movie-rag-agent
+cd film-Recomendation
 python -m venv venv
 venv\Scripts\activate
 pip install -r requirements.txt
@@ -116,4 +116,4 @@ Dataset digunakan untuk tujuan akademik. Kode proyek bebas digunakan untuk pembe
 
 ## Tim
 
-Proyek individu: OpenCode Assistant
+Proyek individu: reno alfa
