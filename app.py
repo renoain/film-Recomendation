@@ -1,4 +1,4 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 import html
 import json
@@ -1109,7 +1109,7 @@ PAGE_LABELS = {
         "Film Mirip": "Film Mirip",
         "Bandingkan Budget": "Bandingkan Budget",
         "Genre & Tahun": "Genre & Tahun",
-        "Plot Q&A": "Plot Q&A",
+        # "Plot Q&A": "Plot Q&A",
         "Prediksi Revenue": "Prediksi Revenue",
         "EDA Dashboard": "EDA Dashboard",
     },
@@ -1119,7 +1119,7 @@ PAGE_LABELS = {
         "Film Mirip": "Similar Movies",
         "Bandingkan Budget": "Compare Budget",
         "Genre & Tahun": "Genre & Year",
-        "Plot Q&A": "Plot Q&A",
+        # "Plot Q&A": "Plot Q&A",
         "Prediksi Revenue": "Revenue Prediction",
         "EDA Dashboard": "EDA Dashboard",
     },
@@ -1136,7 +1136,7 @@ PAGE_NAMES = [
     "Film Mirip",
     "Bandingkan Budget",
     "Genre & Tahun",
-    "Plot Q&A",
+    # "Plot Q&A",
     "Prediksi Revenue",
     "EDA Dashboard",
 ]
@@ -1594,7 +1594,8 @@ if active_page == "Bandingkan Budget":
                 t(
                     "budget_diff",
                     id="",
-                    en=f"Selisih budget: {utils.format_currency(b_diff)} · selisih revenue: {utils.format_currency(r_diff)}.",
+                    b=utils.format_currency(b_diff),
+                    r=utils.format_currency(r_diff),
                 )
             )
         else:
