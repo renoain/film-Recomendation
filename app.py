@@ -1531,43 +1531,34 @@ if active_page == "Bandingkan Budget":
         ).set_index("Film")
         st.bar_chart(chart, height=320)
 
-        # Arti perbandingan ini
+        # Generate narrative insight from Python backend
+        narasi_roi, edukasi = utils.generate_budget_insight(
+            first["title"], first["title"],  # title1, title2
+            first["budget"], first["revenue"],
+            second["budget"], second["revenue"],
+        )
+
+        # Arti perbandingan ini - selisih budget & revenue
         b_diff = abs(first["budget"] - second["budget"])
         r_diff = abs(first["revenue"] - second["revenue"])
-        budget_larger = first if first["budget"] >= second["budget"] else second
-        revenue_larger = first if first["revenue"] >= second["revenue"] else second
-        roi_first = first["roi"] if first["budget"] > 0 else None
-        roi_second = second["roi"] if second["budget"] > 0 else None
-        roi_larger = first if roi_first and roi_second and roi_first >= roi_second else second if roi_second else first
-
-        def _format_diff_larger(val1, val2, label):
-            if val1 == val2:
-                return f"Keduanya memiliki nilai {utils.format_currency(val1)}"
-            larger = first if val1 >= val2 else second
-            diff = val1 - val2 if larger == first else val2 - val1
-            return f"{larger['title']} memiliki {utils.format_currency(val1)} • selisih {utils.format_currency(diff)}"
-
-        arts = []
-        arts.append(_format_diff_larger(first["budget"], second["budget"], "budget"))
-        arts.append(_format_diff_larger(first["revenue"], second["revenue"], "revenue"))
-
-        if roi_first is not None and roi_second is not None:
-            if roi_first == roi_second:
-                arts.append(f"Keduanya memiliki ROI {roi_first:.2f}x")
-            elif roi_first > roi_second:
-                arts.append(f"{first['title']} memiliki ROI lebih tinggi ({roi_first:.2f}x vs {roi_second:.2f}x)")
-            else:
-                arts.append(f"{second['title']} memiliki ROI lebih tinggi ({roi_second:.2f}x vs {roi_first:.2f}x)")
-            # Cek apakah pemenang revenue berbeda dengan pemenang ROI
-            rev_winner = first if first["revenue"] >= second["revenue"] else second
-            roi_winner = first if roi_first >= roi_second else second
-            if rev_winner != roi_winner:
-                arts.append(f"Namun {rev_winner['title']} memiliki revenue tertinggi, bukan yang paling efisien ROI")
+        if first["budget"] == second["budget"]:
+            arts_budget = "Keduanya memiliki budget yang sama"
+        elif first["budget"] > second["budget"]:
+            arts_budget = f"{first['title']} memiliki budget lebih besar sebesar {utils.format_currency(b_diff)}"
         else:
-            arts.append("ROI tidak bisa dihitung karena budget 0")
+            arts_budget = f"{second['title']} memiliki budget lebih besar sebesar {utils.format_currency(b_diff)}"
 
-        for art in arts:
-            st.caption(art)
+        if first["revenue"] == second["revenue"]:
+            arts_revenue = "Keduanya memiliki revenue yang sama"
+        elif first["revenue"] > second["revenue"]:
+            arts_revenue = f"{first['title']} memiliki revenue lebih besar sebesar {utils.format_currency(r_diff)}"
+        else:
+            arts_revenue = f"{second['title']} memiliki revenue lebih besar sebesar {utils.format_currency(r_diff)}"
+
+        st.caption(arts_budget)
+        st.caption(arts_revenue)
+        st.caption(narasi_roi)
+        st.caption(edukasi)
 
         # Keterangan singkat ROI
         st.caption(
