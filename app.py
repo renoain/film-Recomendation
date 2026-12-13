@@ -1679,23 +1679,85 @@ if active_page == "Prediksi Revenue":
             st.error(t("predict_failed", e="Semua model gagal predicting. Cek konsol untuk detail error."))
         else:
             # === MODUL INTERPRETASI PREDIKSI REVENUE ===
-            roi_prediksi = chosen_val / float(budget) if budget > 0 else 0
-            
+            budget_val = float(budget)
+            roi_prediksi = chosen_val / budget_val if budget_val > 0 else 0
+
+            # --- Ambil konteks tambahan dari dataset (gunakan df yang sudah load) ---
+            avg_revenue_by_genre = {}
+            if "genres_list" in df.columns:
+                for g in genre_options(df):
+                    subset = df[df["genres_list"].apply(lambda items: g in (items if items else []))]
+                    if not subset.empty and subset["revenue"].sum() > 0:
+                        avg_revenue_by_genre[g] = subset["revenue"].mean()
+
+            # --- Tentukan status & narasi rule-based ---
             if roi_prediksi >= 3.0:
                 status = "Sangat Potensial! 🚀"
                 warna = "green"
-                penjelasan = f"Model memprediksi film ini akan mencetak revenue sekitar **${chosen_val:,.0f}**. Dengan ROI prediksi mencapai **{roi_prediksi:.2f}x**, film ini diproyeksikan menjadi *blockbuster* yang sangat menguntungkan!"
+                penjelasan_base = f"Model memprediksi film ini akan mencetak revenue sekitar **${chosen_val:,.0f}**. Dengan ROI prediksi mencapai **{roi_prediksi:.2f}x**, film ini diproyeksikan menjadi *blockbuster* yang sangat menguntungkan!"
+                penjelasan = penjelasan_base
             elif roi_prediksi >= 1.5:
                 status = "Cukup Aman 👍"
                 warna = "orange"
-                penjelasan = f"Prediksi revenue berada di angka **${chosen_val:,.0f}**. Dengan ROI **{roi_prediksi:.2f}x**, film ini diprediksi mampu menutup biaya produksi dan memberikan keuntungan yang sehat."
+                penjelasan_base = f"Prediksi revenue berada di angka **${chosen_val:,.0f}**. Dengan ROI **{roi_prediksi:.2f}x**, film ini diprediksi mampu menutup biaya produksi dan memberikan keuntungan yang sehat."
+                # Tambahkan konteks genre jika tersedia
+                genre_context = ""
+                if main_genre in avg_revenue_by_genre:
+                    avg = avg_revenue_by_genre[main_genre]
+                    if chosen_val > avg * 2:
+                        genre_context = f" Genre **{main_genre}** biasanya menghasilkan revenue rata-rata **${avg:,.0f}**, jadi prediksi ini **lebih dari lipat lipat** rata-rata untuk genre ini."
+                    elif chosen_val > avg:
+                        genre_context = f" Genre **{main_genre}** biasanya menghasilkan revenue rata-rata **${avg:,.0f}**, jadi prediksi ini **melebihi** rata-rata untuk genre ini."
+                    else:
+                        genre_context = f" Genre **{main_genre}** biasanya menghasilkan revenue rata-rata **${avg:,.0f}**, jadi prediksi ini di bawah rata-rata untuk genre ini."
+                penjelasan = penjelasan_base + genre_context
             else:
                 status = "Berisiko Flop ⚠️"
                 warna = "red"
-                penjelasan = f"Hati-hati, model memprediksi revenue hanya sekitar **${chosen_val:,.0f}**. ROI yang didapat hanya **{roi_prediksi:.2f}x**. Film ini berisiko tidak menutup biaya produksi (flop)."
-            
+                penjelasan_base = f"Hati-hati, model memprediksi revenue hanya sekitar **${chosen_val:,.0f}**. ROI yang didapat hanya **{roi_prediksi:.2f}x**. Film ini berisiko tidak menutup biaya produksi (flop)."
+                # Tambahkan saran penghematan atau evaluasi
+                saran = " *💡 Saran: Pertimbangkan untuk menurunkan budget produksi atau memperbaiki strategi pemasaran sebelum produksi.*"
+                penjelasan = penjelasan_base + saran
+
             catatan = "*(Catatan: Angka ini adalah estimasi revenue kotor (belum dipotong biaya marketing dan bagian bioskop).*)"
-            
+
+            # --- Opsi LLM interpretation jika API key aktif ---
+            gunakan_llm = (
+                provider != "Tanpa LLM (rule-based)"
+                and api_key
+                and st.session_state.get("ai_provider") != "Rule-based (Offline)"
+            )
+
+            if gunakan_llm:
+                with st.spinner("Menganalisis dengan AI..."):
+                    prompt_llm = f"""
+                    Anda adalah analyst film. Berdasarkan data berikut, berikan 2-3 kalimat analisis hasil prediksi revenue:
+                    
+                    Budget: ${budget_val:,.0f}
+                    Prediksi Revenue: ${chosen_val:,.0f}
+                    ROI: {roi_prediksi:.2f}x
+                    Rating: {float(vote_average):.1f}/10
+                    Popularitas: {float(popularity):.1f}
+                    Genre: {main_genre}
+                    Tahun: {release_year}
+                    
+    Tolong berikan:
+    1. Apakah prediksi ini bagus atau buruk?
+    2. Alasan singkat mengapa?
+    3. Saran satu langkah praktis bagi pengembang film?
+    
+    Gunakan bahasa profesional namun mudah dimengerti. Jangan tulis rumus matematika.
+                    """
+                    try:
+                        llm_response = ask_agent(prompt_llm)
+                        penjelasan = llm_response["answer"]
+                        # Tambahkan tanda bahwa ini dari AI
+                        penjelasan += f"\n\n*Analisis menggunakan {provider} • {model_name or '—'}*"
+                    except Exception as e:
+                        # Fallback ke rule-based jika LSM gagal
+                        st.warning(f"AI analysis gagal: {e}. Menggunakan analisis rule-based.")
+                        gunakan_llm = False
+
             st.markdown(f"### Status Prediksi: :{warna}[{status}]")
             st.info(penjelasan)
             st.caption(catatan)
@@ -1703,8 +1765,8 @@ if active_page == "Prediksi Revenue":
             
             metric_cols = st.columns(3)
             metric_cols[0].metric(t("predict_revenue"), utils.format_currency(chosen_val))
-            metric_cols[1].metric(t("budget"), utils.format_currency(float(budget)))
-            roi = chosen_val / float(budget) if budget > 0 else None
+            metric_cols[1].metric(t("budget"), utils.format_currency(budget_val))
+            roi = chosen_val / budget_val if budget_val > 0 else None
             metric_cols[2].metric(t("predict_roi"), f"{roi:.2f}x" if roi else "—")
             chart = pd.DataFrame(
                 {"Model": [n for n in predictions if predictions[n] is not None], "Revenue": [p for p in predictions.values() if p is not None]}
