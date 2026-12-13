@@ -71,7 +71,7 @@ Retrieval di aplikasi memakai matriks `embeddings_st1.npy` yang sama dengan isi 
 ## Quick Start
 
 ```bash
-git clone https://github.com/username/movie-rag-agent.git
+git clone https://github.com/renoain/film-recomendation.git
 cd movie-rag-agent
 python -m venv venv
 venv\Scripts\activate
