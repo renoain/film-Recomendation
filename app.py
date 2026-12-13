@@ -1017,12 +1017,12 @@ _TRANSLATIONS = {
     "search_empty_hint": {"id": "Hasil pencarian menampilkan judul, tahun, genre, rating, popularitas, dan overview.", "en": "Search results show title, year, genre, rating, popularity, and overview."},
     "similar_title": {"id": "Rekomendasi film mirip", "en": "Similar movie recommendations"},
     "similar_guide": {
-        "id": "Pilih film acuan dari daftar 800 film terpopuler.\n\n- Kemiripan memakai embedding overview, genre, dan tagline.\n- Persentase tinggi berarti kontennya dekat, bukan jaminan kualitas.\n- Naikkan jumlah rekomendasi untuk melihat lebih banyak kandidat.",
+        "id": "Pilih film acuan dari daftar 800 film terpopuler.\n\n- Kemiripan memakai embedding overview dan tagline.\n- Persentase tinggi berarti kontennya dekat, bukan jaminan kualitas.\n- Naikkan jumlah rekomendasi untuk melihat lebih banyak kandidat.",
         "en": "Pick a reference movie from the 800 most popular titles.\n\n- Similarity uses overview, genre, and tagline embeddings.\n- A high percentage means close content, not a quality guarantee.\n- Increase the number of recommendations to see more candidates.",
     },
     "reference_movie": {"id": "Film acuan", "en": "Reference movie"},
     "amount": {"id": "Jumlah", "en": "Amount"},
-    "similar_caption": {"id": "Kemiripan dihitung dari embedding konten (overview + genre + tagline).", "en": "Similarity is computed from content embeddings (overview + genre + tagline)."},
+    "similar_caption": {"id": "Kemiripan dihitung dari embedding konten (overview dan tagline).", "en": "Similarity is computed from content embeddings (overview and tagline)."},
     "budget_title": {"id": "Bandingkan budget, revenue, dan ROI", "en": "Compare budget, revenue, and ROI"},
     "budget_guide": {
         "id": "Pilih dua film, lalu baca metrik dan grafiknya.\n\n- **ROI** = revenue dibagi budget.\n- ROI di atas 1x berarti revenue melampaui budget.\n- Jika budget 0, ROI tidak dihitung.",
@@ -1059,8 +1059,8 @@ _TRANSLATIONS = {
     "summarizing": {"id": "Menyusun ringkasan…", "en": "Composing summary…"},
     "predict_title": {"id": "Prediksi revenue film", "en": "Movie revenue prediction"},
     "predict_guide": {
-        "id": "Isi fitur film, lalu klik **Prediksi revenue**.\n\n- Empat model dijalankan untuk perbandingan.\n- Model terbaik dipilih dari metrik R² pada log training.\n- Encoder genre pada artefak hanya mengenali satu kategori, jadi genre belum memengaruhi hasil.",
-        "en": "Fill in the movie features, then click **Predict revenue**.\n\n- Four models run for comparison.\n- The best model is chosen by R² in the training log.\n- The genre encoder in the artifact only recognizes one category, so genre does not affect the result yet.",
+        "id": "Isi fitur film, lalu klik **Prediksi revenue**.\n\n- Empat model dijalankan untuk perbandingan.\n- Model terbaik dipilih dari metrik R² pada log training.",
+        "en": "Fill in the movie features, then click **Predict revenue**.\n\n- Four models run for comparison.\n- The best model is chosen by R² in the training log.",
     },
     "budget_usd": {"id": "Budget (USD)", "en": "Budget (USD)"},
     "runtime_min": {"id": "Runtime (menit)", "en": "Runtime (minutes)"},
@@ -1072,7 +1072,7 @@ _TRANSLATIONS = {
     "predict_button": {"id": "Prediksi revenue", "en": "Predict revenue"},
     "predict_revenue": {"id": "Prediksi revenue", "en": "Predicted revenue"},
     "predict_roi": {"id": "Prediksi ROI", "en": "Predicted ROI"},
-    "predict_note": {"id": "Catatan: encoder genre pada artefak hanya mengenali satu kategori, sehingga genre belum memengaruhi prediksi.", "en": "Note: the genre encoder in the artifact only recognizes one category, so genre does not affect the prediction yet."},
+    
     "predict_failed": {"id": "Prediksi gagal: {e}", "en": "Prediction failed: {e}"},
     "eda_title": {"id": "EDA dashboard", "en": "EDA dashboard"},
     "eda_guide": {
@@ -1652,7 +1652,6 @@ if active_page == "Prediksi Revenue":
                 {"Model": list(predictions), "Revenue": list(predictions.values())}
             ).set_index("Model")
             st.bar_chart(chart, height=300)
-            st.caption(t("predict_note"))
         except Exception as error:
             st.error(t("predict_failed", e=error))
 

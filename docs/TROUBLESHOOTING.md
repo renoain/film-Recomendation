@@ -44,7 +44,6 @@ pip install scikit-learn==1.6.1
 
 - Pastikan budget dan runtime lebih dari nol.
 - Tahun rilis dipetakan ke dekade 1910 sampai 2010; tahun setelah 2019 diperlakukan sebagai 2010.
-- Genre tidak berpengaruh karena encoder hanya memiliki satu kategori pada artefak.
 - Pipeline memakai scikit-learn 1.6.1. Versi 1.8 masih berjalan lewat shim, tetapi hasil dapat berbeda sangat kecil.
 
 ## Gemini gagal dipanggil

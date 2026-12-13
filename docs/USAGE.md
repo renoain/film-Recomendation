@@ -44,7 +44,7 @@ Masukkan potongan judul. Hasil diurutkan berdasarkan popularitas dan vote count.
 
 ## Halaman Film Mirip
 
-Pilih film acuan dari 800 film terpopuler. Kemiripan dihitung dari embedding konten (overview, genre, tagline). Skor ditampilkan sebagai persentase.
+Pilih film acuan dari 800 film terpopuler. Kemiripan dihitung dari embedding konten (overview dan tagline). Skor ditampilkan sebagai persentase.
 
 ## Halaman Bandingkan Budget
 
@@ -62,7 +62,7 @@ Pilih film untuk melihat overview dan tagline. Jika provider LLM aktif, tombol *
 
 Isi budget, runtime, popularitas, rating, vote count, genre, dan tahun rilis. Aplikasi menampilkan prediksi model terpilih, perbandingan keempat model, dan prediksi ROI terhadap budget.
 
-Catatan: encoder genre pada artefak hanya mengenali satu kategori, sehingga genre belum memengaruhi prediksi. Model terbaik adalah `random_forest` dengan R² 0.7686, disusul `gradient_boosting` dengan R² 0.7635.
+Catatan: Model terbaik adalah `random_forest` dengan R² 0.7686. Genre utama ikut menjadi fitur, tetapi kontribusinya kecil.
 
 ## Halaman EDA Dashboard
 

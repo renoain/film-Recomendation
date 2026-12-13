@@ -919,7 +919,7 @@ class MovieAgent:
         genre_counter: Counter[str] = Counter()
         lines = [
             f"Saya mencari film yang secara konten paling dekat dengan **{topic}**. "
-            "Peringkat ini berasal dari embedding overview, genre, dan tagline, bukan dari popularitas."
+            "Peringkat ini berasal dari embedding overview dan tagline, bukan dari popularitas."
         ]
         lines.append("")
         for position, (_, row) in enumerate(frame.head(self.top_k).iterrows(), start=1):
