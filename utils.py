@@ -3,6 +3,7 @@ from __future__ import annotations
 import ast
 import json
 import re
+import sys
 import warnings
 from functools import lru_cache
 from pathlib import Path
@@ -117,6 +118,11 @@ def normalize_query(query: str) -> str:
 
 
 def _patch_sklearn_compat() -> None:
+    try:
+        import sklearn._loss._loss as loss_module
+        sys.modules.setdefault("_loss", loss_module)
+    except ImportError:
+        pass
     try:
         import sklearn.compose._column_transformer as column_transformer
     except Exception:

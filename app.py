@@ -1638,22 +1638,28 @@ if active_page == "Prediksi Revenue":
             "main_genre": main_genre,
             "release_year": release_year,
         }
-        try:
-            predictions = {
-                name: utils.predict_revenue(payload, name) for name in utils.TRAINING_MODELS
-            }
-            chosen = predictions[selected_model]
+        predictions = {}
+        for name in utils.TRAINING_MODELS:
+            try:
+                predictions[name] = utils.predict_revenue(payload, name)
+            except Exception as e:
+                st.warning(f"Prediksi {name} gagal: {e}")
+                predictions[name] = None
+
+        chosen_val = predictions.get(selected_model)
+        if chosen_val is None:
+            st.error(t("predict_failed", e="Semua model gagal predicting. Cek konsol untuk detail error."))
+        else:
             metric_cols = st.columns(3)
-            metric_cols[0].metric(t("predict_revenue"), utils.format_currency(chosen))
+            metric_cols[0].metric(t("predict_revenue"), utils.format_currency(chosen_val))
             metric_cols[1].metric(t("budget"), utils.format_currency(float(budget)))
-            roi = chosen / float(budget) if budget > 0 else None
+            roi = chosen_val / float(budget) if budget > 0 else None
             metric_cols[2].metric(t("predict_roi"), f"{roi:.2f}x" if roi else "—")
             chart = pd.DataFrame(
-                {"Model": list(predictions), "Revenue": list(predictions.values())}
-            ).set_index("Model")
-            st.bar_chart(chart, height=300)
-        except Exception as error:
-            st.error(t("predict_failed", e=error))
+                {"Model": [n for n in predictions if predictions[n] is not None], "Revenue": [p for p in predictions.values() if p is not None]}
+            )
+            if not chart.empty:
+                st.bar_chart(chart.set_index("Model"), height=300)
 
 if active_page == "EDA Dashboard":
     st.markdown(
