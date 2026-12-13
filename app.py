@@ -1531,58 +1531,55 @@ if active_page == "Bandingkan Budget":
         ).set_index("Film")
         st.bar_chart(chart, height=320)
 
-        # Arti perbandingan ROI dan revenue
-        roi_first = first["roi"] if first.get("roi") else 0
-        roi_second = second["roi"] if second.get("roi") else 0
-        if roi_first > roi_second:
-            roi_narasi = f"ROI film **{first['title']}** lebih tinggi (**{roi_first:.2f}x** vs **{roi_second:.2f}x**), artinya setiap 1 USD budget di **{first['title']}** menghasilkan sekitar {roi_first:.2f} USD pendapatan kotor."
-        elif roi_second > roi_first:
-            roi_narasi = f"ROI film **{second['title']}** lebih tinggi (**{roi_second:.2f}x** vs **{roi_first:.2f}x**), artinya setiap 1 USD budget di **{second['title']}** menghasilkan sekitar {roi_second:.2f} USD pendapatan kotor."
-        else:
-            roi_narasi = f"Keduanya memiliki ROI yang sama (**{roi_first:.2f}x**). Setiap 1 USD budget menghasilkan sekitar {roi_first:.2f} USD pendapatan kotor."
+        # Penjelasan: hanya membandingkan nilai yang datanya tersedia
+        def teks(id_text, en_text):
+            return en_text if LANG == "en" else id_text
 
-        # Arti perbandingan ini - selisih budget & revenue
-        b_diff = abs(first["budget"] - second["budget"])
-        r_diff = abs(first["revenue"] - second["revenue"])
-        if first["budget"] == second["budget"]:
-            arts_budget = "Keduanya memiliki budget yang sama"
-        elif first["budget"] > second["budget"]:
-            arts_budget = f"{first['title']} memiliki budget lebih besar sebesar {utils.format_currency(b_diff)}"
-        else:
-            arts_budget = f"{second['title']} memiliki budget lebih besar sebesar {utils.format_currency(b_diff)}"
+        def uang(value):
+            # "$" di-escape supaya Streamlit tidak membacanya sebagai rumus
+            return utils.format_currency(value).replace("$", "\\$")
 
-        if first["revenue"] == second["revenue"]:
-            arts_revenue = "Keduanya memiliki revenue yang sama"
-        elif first["revenue"] > second["revenue"]:
-            arts_revenue = f"{first['title']} memiliki revenue lebih besar sebesar {utils.format_currency(r_diff)}"
-        else:
-            arts_revenue = f"{second['title']} memiliki revenue lebih besar sebesar {utils.format_currency(r_diff)}"
+        pair = [first, second]
+        st.markdown(f"#### {teks('Arti perbandingan ini', 'What this comparison means')}")
 
-        st.caption(arts_budget)
-        st.caption(arts_revenue)
-        st.caption(roi_narasi)
+        for key, label in (("budget", "Budget"), ("revenue", "Revenue")):
+            missing = [m["title"] for m in pair if m[key] <= 0]
+            if missing:
+                names = ", ".join(dict.fromkeys(missing))
+                st.write(teks(
+                    f"{label} {names} tidak tersedia di dataset, jadi {label.lower()} tidak dibandingkan.",
+                    f"{label} for {names} is not available, so {label.lower()} is not compared.",
+                ))
+            elif first[key] == second[key]:
+                st.write(teks(f"{label} keduanya sama.", f"Both have the same {label.lower()}."))
+            else:
+                top = max(pair, key=lambda m: m[key])
+                diff = uang(abs(first[key] - second[key]))
+                st.write(teks(
+                    f"{label} **{top['title']}** lebih besar, selisihnya {diff}.",
+                    f"**{top['title']}** has the larger {label.lower()}, by {diff}.",
+                ))
 
-        # Perilaku nyata saat data kosong atau tidak valid
-        if first["budget"] == 0 or second["budget"] == 0 or first["revenue"] == 0 or second["revenue"] == 0:
-            if first["budget"] > 0 and first["budget"] < 1000:
-                st.warning(f"Budget film **{first['title']}** di bawah 1000 USD, data kemungkinan tidak akurat sehingga ROI tidak bisa dipercaya.")
-            if second["budget"] > 0 and second["budget"] < 1000:
-                st.warning(f"Budget film **{second['title']}** di bawah 1000 USD, data kemungkinan tidak akurat sehingga ROI tidak bisa dipercaya.")
-            if first["revenue"] == 0:
-                st.caption(f"Revenue film **{first['title']}** tidak tersedia (0), data tidak bisa dibandingkan.")
-            if second["revenue"] == 0:
-                st.caption(f"Revenue film **{second['title']}** tidak tersedia (0), data tidak bisa dibandingkan.")
-            if (first["budget"] == 0 or first["budget"] < 1000 or first["revenue"] == 0) and (second["budget"] == 0 or second["budget"] < 1000 or second["revenue"] == 0):
-                st.caption("Tidak dapat melakukan perbandingan lengkap karena adanya data yang tidak tersedia.")
+        suspicious = [m["title"] for m in pair if 0 < m["budget"] < 1000]
+        for title in dict.fromkeys(suspicious):
+            st.warning(teks(
+                f"Budget {title} di bawah 1.000 USD. Datanya kemungkinan keliru, sehingga ROI tidak bisa dipercaya.",
+                f"The budget of {title} is under 1,000 USD. It is probably wrong, so ROI cannot be trusted.",
+            ))
 
-        # Keterangan singkat ROI
-        st.caption(
-            t(
-                "roi_short",
-                id="ROI = revenue / budget. Ini bukan laba bersih, biaya pemasaran dan bagian bioskop belum dihitung. Angka belum disesuaikan dengan inflasi, jadi film dari tahun berbeda tidak sepenuhnya sebanding.",
-                en="ROI = revenue / budget. This is not net profit, marketing costs and theater share are not included. Numbers are not adjusted for inflation, so films from different years are not directly comparable.",
-            )
-        )
+        if not suspicious and all(m["budget"] > 0 and m["revenue"] > 0 for m in pair):
+            roi_first = first["revenue"] / first["budget"]
+            roi_second = second["revenue"] / second["budget"]
+            if abs(roi_first - roi_second) < 0.005:
+                st.write(teks(f"ROI keduanya hampir sama ({roi_first:.2f}x).", f"Both have about the same ROI ({roi_first:.2f}x)."))
+            else:
+                best, value = (first, roi_first) if roi_first > roi_second else (second, roi_second)
+                st.write(teks(
+                    f"ROI **{best['title']}** lebih tinggi: setiap 1 USD budget menghasilkan sekitar {value:.2f} USD pendapatan kotor.",
+                    f"**{best['title']}** has the higher ROI: each 1 USD of budget brought in about {value:.2f} USD of gross revenue.",
+                ))
+
+        st.caption(t("roi_short"))
 
 if active_page == "Genre & Tahun":
     section_header(t("genre_title"), t("genre_guide"))
@@ -1631,6 +1628,18 @@ if active_page == "Prediksi Revenue":
         metric_frame = pd.DataFrame(training_log)[["model", "rmse", "mae", "r2"]]
         metric_frame.columns = ["Model", "RMSE", "MAE", "R²"]
         st.dataframe(metric_frame, width="stretch", hide_index=True)
+        st.caption(
+            "MAE is the average gap between predicted and actual revenue. RMSE is similar but penalizes large errors more. Lower is better for both. R² closer to 1 is better."
+            if LANG == "en" else
+            "MAE adalah rata-rata selisih antara prediksi dan revenue asli. RMSE mirip, tetapi lebih menghukum kesalahan besar. Keduanya makin kecil makin baik. R² makin dekat 1 makin baik."
+        )
+
+    with st.expander("How to fill in the inputs" if LANG == "en" else "Cara mengisi input"):
+        st.markdown(
+            "- **Budget**: production cost in USD.\n- **Runtime**: length in minutes.\n- **Popularity**: popularity score from the dataset.\n- **Rating**: average user score, 0 to 10.\n- **Vote count**: number of votes.\n- **Genre, year**: main genre and release year. Years from 2020 are treated as the 2010s."
+            if LANG == "en" else
+            "- **Budget**: biaya produksi dalam USD.\n- **Runtime**: durasi dalam menit.\n- **Popularity**: skor popularitas dari dataset.\n- **Rating**: rata-rata nilai penonton, 0 sampai 10.\n- **Vote count**: jumlah penilai.\n- **Genre, tahun**: genre utama dan tahun rilis. Tahun 2020 ke atas diperlakukan sebagai dekade 2010."
+        )
 
     with st.form("prediction_form"):
         row_one = st.columns(4)
@@ -1668,72 +1677,48 @@ if active_page == "Prediksi Revenue":
 
         chosen_val = predictions.get(selected_model)
         if chosen_val is None:
-            st.error(t("predict_failed", e="Semua model gagal predicting. Cek konsol untuk detail error."))
+            st.error(t("predict_failed", e=selected_model))
         else:
-            # === MODUL INTERPRETASI PREDIKSI REVENUE ===
+            english = LANG == "en"
             budget_val = float(budget)
-            roi_prediksi = chosen_val / budget_val if budget_val > 0 else 0
 
-            # --- Ambil konteks tambahan dari dataset (gunakan df yang sudah load) ---
-            avg_revenue_by_genre = {}
-            if "genres_list" in df.columns:
-                for g in genre_options(df):
-                    subset = df[df["genres_list"].apply(lambda items: g in (items if items else []))]
-                    if not subset.empty and subset["revenue"].sum() > 0:
-                        avg_revenue_by_genre[g] = subset["revenue"].mean()
+            def uang(value):
+                return utils.format_currency(value).replace("$", "\\$")
 
-            # --- Tentukan status & narasi rule-based (tanpa LLM) ---
-            if roi_prediksi >= 3.0:
-                status = "Sangat Potensial! 🚀"
-                warna = "green"
-                penjelasan = f"Model memprediksi film ini akan mencetak revenue sekitar **${chosen_val:,.0f}**. Dengan ROI prediksi mencapai **{roi_prediksi:.2f}x**, film ini diproyeksikan memiliki performa sangat baik."
-            elif roi_prediksi >= 1.5:
-                status = "Cukup Aman 👍"
-                warna = "orange"
-                penjelasan = f"Prediksi revenue berada di angka **${chosen_val:,.0f}**. Dengan ROI **{roi_prediksi:.2f}x**, film ini diprediksi mampu menutup biaya produksi."
+            money = uang(chosen_val)
+
+            st.markdown("### " + ("What this result means" if english else "Arti hasil ini"))
+            if budget_val > 0:
+                ratio = chosen_val / budget_val
+                st.info(
+                    f"With a budget of {uang(budget_val)}, {selected_model} estimates revenue of about {money}, or {ratio:.2f} times the budget."
+                    if english else
+                    f"Dengan budget {uang(budget_val)}, model {selected_model} memperkirakan revenue sekitar {money}, atau {ratio:.2f} kali budget."
+                )
             else:
-                status = "Berisiko Flop ⚠️"
-                warna = "red"
-                penjelasan = f"Hati-hati, model memprediksi revenue hanya sekitar **${chosen_val:,.0f}**. ROI yang didapat hanya **{roi_prediksi:.2f}x**. Film ini berisiko tidak menutup biaya produksi."
+                st.info(f"Estimated revenue: {money}." if english else f"Perkiraan revenue: {money}.")
 
-            # Tampilkan MAE dari training log jika tersedia
-            mae_info = ""
-            if training_log:
-                mae_vals = [m.get("mae", 0) for m in training_log if m.get("mae") is not None]
-                if mae_vals:
-                    mae_avg = sum(mae_vals) / len(mae_vals)
-                    mae_info = f" **Catatan model:** rata-rata selisih prediksi (MAE) pada data uji sekitar **${mae_avg:,.0f}**."
-                    if chosen_val and mae_avg > chosen_val:
-                        mae_info += " *⚠️ Peringatan: MAE model lebih besar dari prediksi revenue, akurasi prediksi perlu divisi.*"
+            mae = next((m.get("mae") for m in training_log if m.get("model") == selected_model), None)
+            if mae:
+                st.write(
+                    f"On test data, this model missed by about {uang(mae)} on average. Treat the result as a rough estimate."
+                    if english else
+                    f"Pada data uji, prediksi model ini rata-rata meleset sekitar {uang(mae)}. Anggap hasilnya perkiraan kasar."
+                )
+                if mae > chosen_val:
+                    st.warning(
+                        "The average error is larger than this estimate, so it is not reliable."
+                        if english else
+                        "Rata-rata kesalahan model lebih besar daripada prediksinya, jadi angka ini kurang bisa diandalkan."
+                    )
+            if 0 < budget_val < 1000:
+                st.warning("This budget is unrealistically small." if english else "Budget yang dimasukkan terlalu kecil untuk ukuran produksi film.")
 
-            catatan = "*(Catatan: Angka ini adalah estimasi revenue kotor (belum dipotong biaya marketing dan bagian bioskop).)*"
-
-            # Kalau budget kecil, beri peringatan
-            if budget_val > 0 and budget_val < 1000:
-                st.warning(f"Budget inputan Rp {budget_val:,.0f} tergolong sangat kecil. Prediksi ROI kemungkinan tidak akurat karena data latih mayor memiliki budget lebih besar.")
-
-            st.markdown(f"### Status Prediksi: :{warna}[{status}]")
-            st.info(penjelasan + mae_info)
-            st.caption(catatan)
-
-            # Expander "Cara mengisi"
-            with st.expander("Cara mengisi input prediksi"):
-                st.markdown(f"""
-                **Budget (USD):** Budget produksi film dalam dollar AS. 
-                *Catatan: Fitur popularity, rating, dan vote count baru tersedia setelah film dirilis di bioskop. Input budget ini digunakan model untuk memperkirakan revenue potensial.*
-                
-                **Runtime (menit):** Durasi total film.
-                
-                **Popularity:** Skor popularitas TMDB (0-100+), semakin tinggi semakin populer.
-                
-                **Rating (0-10):** Rating rata-rata dari pengguna.
-                
-                **Vote count:** Jumlah total voting.
-                
-                **Genre utama:** Genre utama film berdasarkan TMDB.
-                
-                **Tahun rilis:** Tahun film akan dirilis.
-                """)
+            st.caption(
+                "Gross revenue, not profit: marketing and theater shares are not deducted. Popularity, rating and vote count only exist after release, so this is not a pre-release forecast."
+                if english else
+                "Ini pendapatan kotor, bukan laba: biaya pemasaran dan bagian bioskop belum dikurangi. Popularity, rating, dan vote count baru ada setelah film rilis, jadi ini bukan ramalan sebelum rilis."
+            )
 
             metric_cols = st.columns(3)
             metric_cols[0].metric(t("predict_revenue"), utils.format_currency(chosen_val))
@@ -1745,6 +1730,11 @@ if active_page == "Prediksi Revenue":
             )
             if not chart.empty:
                 st.bar_chart(chart.set_index("Model"), height=300)
+                st.caption(
+                    f"Same input, four models: estimates range from {uang(chart['Revenue'].min())} to {uang(chart['Revenue'].max())}. A wide gap means the models disagree."
+                    if LANG == "en" else
+                    f"Input yang sama pada empat model menghasilkan {uang(chart['Revenue'].min())} sampai {uang(chart['Revenue'].max())}. Jarak yang lebar berarti model tidak sepakat."
+                )
 
 if active_page == "EDA Dashboard":
     st.markdown(
@@ -1804,4 +1794,3 @@ if active_page == "EDA Dashboard":
                 st.json(json.load(handle))
         else:
             st.info(t("no_json"))
-
