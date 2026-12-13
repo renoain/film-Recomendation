@@ -1035,6 +1035,8 @@ _TRANSLATIONS = {
     "roi": {"id": "ROI", "en": "ROI"},
     "budget_warning": {"id": "Salah satu film tidak memiliki data budget, sehingga ROI tidak bisa dihitung.", "en": "One of the movies has no budget data, so ROI cannot be computed."},
     "budget_diff": {"id": "Selisih budget: {b} · selisih revenue: {r}.", "en": "Budget difference: {b} · revenue difference: {r}."},
+    "roi_short": {"id": "ROI = revenue / budget. Ini bukan laba bersih, biaya pemasaran dan bagian bioskop belum dihitung. Angka belum disesuaikan dengan inflasi, jadi film dari tahun berbeda tidak sepenuhnya sebanding.", "en": "ROI = revenue / budget. This is not net profit, marketing costs and theater share are not included. Numbers are not adjusted for inflation, so films from different years are not directly comparable."},
+    "data_kosong": {"id": "Di dataset ini nilai 0 berarti tidak ada data. Kalau budget atau revenue 0, tampilkan 'Data tidak tersedia', jangan $0, sebutkan film mana, dan jangan simpulan pemenang untuk nilai itu. Kalau budget di bawah 1000 USD, beri peringatan bahwa datanya kemungkinan keliru sehingga ROI tidak bisa dipercaya.", "en": "In this dataset, 0 means no data. If budget or revenue is 0, display 'Data tidak tersedia', not $0, mention which film, and do not conclude a winner for that value. If budget under 1000 USD, warn that data may be unreliable so ROI cannot be trusted."},
     "genre_title": {"id": "Saring film berdasarkan genre dan tahun", "en": "Filter movies by genre and year"},
     "genre_guide": {
         "id": "Susun filter dari kiri ke kanan.\n\n1. Pilih genre dan mode kombinasi.\n2. Atur rating minimum.\n3. Tentukan rentang tahun.\n4. Unduh hasil sebagai CSV.",
@@ -1513,9 +1515,12 @@ if active_page == "Bandingkan Budget":
         for column, movie in zip(columns, [first, second]):
             with column:
                 st.markdown(f"**{movie['title']}** ({movie['year']})")
-                st.metric(t("budget"), utils.format_currency(movie["budget"]))
-                st.metric(t("revenue"), utils.format_currency(movie["revenue"]))
-                st.metric(t("roi"), f"{movie['roi']:.2f}x" if movie["roi"] else "—")
+                budget_str = utils.format_currency(movie["budget"]) if movie["budget"] > 0 else "Data tidak tersedia"
+                revenue_str = utils.format_currency(movie["revenue"]) if movie["revenue"] > 0 else "Data tidak tersedia"
+                st.metric(t("budget"), budget_str)
+                st.metric(t("revenue"), revenue_str)
+                roi_str = f"{movie['roi']:.2f}x" if movie["roi"] else "—"
+                st.metric(t("roi"), roi_str)
 
         chart = pd.DataFrame(
             {
@@ -1526,15 +1531,74 @@ if active_page == "Bandingkan Budget":
         ).set_index("Film")
         st.bar_chart(chart, height=320)
 
-        if first["budget"] <= 0 or second["budget"] <= 0:
-            st.warning(t("budget_warning"))
+        # Arti perbandingan ini
+        b_diff = abs(first["budget"] - second["budget"])
+        r_diff = abs(first["revenue"] - second["revenue"])
+        budget_larger = first if first["budget"] >= second["budget"] else second
+        revenue_larger = first if first["revenue"] >= second["revenue"] else second
+        roi_first = first["roi"] if first["budget"] > 0 else None
+        roi_second = second["roi"] if second["budget"] > 0 else None
+        roi_larger = first if roi_first and roi_second and roi_first >= roi_second else second if roi_second else first
+
+        def _format_diff_larger(val1, val2, label):
+            if val1 == val2:
+                return f"Keduanya memiliki nilai {utils.format_currency(val1)}"
+            larger = first if val1 >= val2 else second
+            diff = val1 - val2 if larger == first else val2 - val1
+            return f"{larger['title']} memiliki {utils.format_currency(val1)} • selisih {utils.format_currency(diff)}"
+
+        arts = []
+        arts.append(_format_diff_larger(first["budget"], second["budget"], "budget"))
+        arts.append(_format_diff_larger(first["revenue"], second["revenue"], "revenue"))
+
+        if roi_first is not None and roi_second is not None:
+            if roi_first == roi_second:
+                arts.append(f"Keduanya memiliki ROI {roi_first:.2f}x")
+            elif roi_first > roi_second:
+                arts.append(f"{first['title']} memiliki ROI lebih tinggi ({roi_first:.2f}x vs {roi_second:.2f}x)")
+            else:
+                arts.append(f"{second['title']} memiliki ROI lebih tinggi ({roi_second:.2f}x vs {roi_first:.2f}x)")
+            # Cek apakah pemenang revenue berbeda dengan pemenang ROI
+            rev_winner = first if first["revenue"] >= second["revenue"] else second
+            roi_winner = first if roi_first >= roi_second else second
+            if rev_winner != roi_winner:
+                arts.append(f"Namun {rev_winner['title']} memiliki revenue tertinggi, bukan yang paling efisien ROI")
+        else:
+            arts.append("ROI tidak bisa dihitung karena budget 0")
+
+        for art in arts:
+            st.caption(art)
+
+        # Keterangan singkat ROI
         st.caption(
             t(
-                "budget_diff",
-                b=utils.format_currency(abs(first["budget"] - second["budget"])),
-                r=utils.format_currency(abs(first["revenue"] - second["revenue"])),
+                "roi_short",
+                id="ROI = revenue / budget. Ini bukan laba bersih, biaya pemasaran dan bagian bioskop belum dihitung. Angka belum disesuaikan dengan inflasi, jadi film dari tahun berbeda tidak sepenuhnya sebanding.",
+                en="ROI = revenue / budget. This is not net profit, marketing costs and theater share are not included. Numbers are not adjusted for inflation, so films from different years are not directly comparable.",
             )
         )
+
+        # Data kosong
+        if first["budget"] == 0 or second["budget"] == 0 or first["revenue"] == 0 or second["revenue"] == 0:
+            st.caption(
+                t(
+                    "data_kosong",
+                    id="Di dataset ini nilai 0 berarti tidak ada data. Kalau budget atau revenue 0, tampilkan 'Data tidak tersedia', jangan $0, sebutkan film mana, dan jangan simpulkan pemenang untuk nilai itu. Kalau budget di bawah 1000 USD, beri peringatan bahwa datanya kemungkinan keliru sehingga ROI tidak bisa dipercaya.",
+                    en="In this dataset, 0 means no data. If budget or revenue is 0, display 'Data tidak tersedia', not $0, mention which film, and do not conclude a winner for that value. If budget under 1000 USD, warn that data may be unreliable so ROI cannot be trusted.",
+                )
+            )
+
+        # Ganti caption lama agar tidak dobel
+        if first["budget"] > 0 and second["budget"] > 0 and first["revenue"] > 0 and second["revenue"] > 0:
+            st.caption(
+                t(
+                    "budget_diff",
+                    id="",
+                    en=f"Selisih budget: {utils.format_currency(b_diff)} · selisih revenue: {utils.format_currency(r_diff)}.",
+                )
+            )
+        else:
+            st.caption("")
 
 if active_page == "Genre & Tahun":
     section_header(t("genre_title"), t("genre_guide"))
