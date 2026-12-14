@@ -2,6 +2,7 @@
 
 import html
 import json
+import os
 import re
 
 import numpy as np
@@ -985,10 +986,10 @@ _TRANSLATIONS = {
     "router_config": {"id": "Koneksi 9Router", "en": "9Router connection"},
     "router_base_url": {"id": "Base URL 9Router", "en": "9Router base URL"},
     "router_model": {"id": "ID model 9Router", "en": "9Router model ID"},
-    "router_api_key": {"id": "API key 9Router (opsional)", "en": "9Router API key (optional)"},
+    "router_api_key": {"id": "API key 9Router", "en": "9Router API key"},
     "router_hint": {
-        "id": "Isi Base URL dan ID model dari dashboard 9Router. Jika API key dikosongkan, aplikasi memakai API key di sidebar.",
-        "en": "Fill in the base URL and model ID from your 9Router dashboard. If the API key is empty, the sidebar key is used.",
+        "id": "Sudah terisi otomatis. Ubah hanya jika alamat atau ID model 9Router berbeda. localhost hanya bisa dipakai saat aplikasi dijalankan di komputer yang sama.",
+        "en": "Pre-filled. Change only if your 9Router address or model ID differs. localhost works only when the app runs on the same computer.",
     },
     "chat_guide": {
         "id": "Ketik pertanyaan bebas, lalu tekan Enter atau tombol Kirim.\n\n- Buka **Pengaturan AI** di kiri kolom chat atau di sidebar untuk memilih provider dan model.\n- Jawaban menyertakan sumber dan model yang dipakai.\n- Klik tombol pertanyaan lanjutan untuk memperdalam topik.\n- Buka **Jejak tool** untuk melihat proses retrieval.",
@@ -1147,13 +1148,25 @@ PROVIDER_RULE = "Rule-based (Offline)"
 PROVIDER_OPTIONS = [PROVIDER_GEMINI, PROVIDER_ROUTER, PROVIDER_RULE]
 GEMINI_DEFAULT_MODEL = "gemini-3.5-flash"
 GEMINI_MODEL_OPTIONS = ["gemini-3.5-flash", "gemini-2.0-flash", "gemini-1.5-pro"]
-ROUTER_DEFAULT_MODEL = "combo"
+
+
+def _config_value(name: str, default: str) -> str:
+    """Baca dari Streamlit Secrets, lalu environment variable, lalu nilai bawaan."""
+    try:
+        value = st.secrets.get(name, "")
+    except Exception:  # noqa: BLE001 - tidak ada file secrets
+        value = ""
+    return str(value or os.environ.get(name, "") or default).strip()
+
+
+ROUTER_DEFAULT_BASE_URL = _config_value("ROUTER_BASE_URL", "http://localhost:20128/v1")
+ROUTER_DEFAULT_MODEL = _config_value("ROUTER_MODEL", "combo")
 
 AI_STATE_DEFAULTS = {
     "ai_provider": PROVIDER_GEMINI,
     "ai_api_key": "",
     "ai_model": GEMINI_DEFAULT_MODEL,
-    "ai_base_url": "",
+    "ai_base_url": ROUTER_DEFAULT_BASE_URL,
     "ai_router_api_key": "",
     "ai_router_model": ROUTER_DEFAULT_MODEL,
     "ai_top_k": 5,
@@ -1167,19 +1180,27 @@ if "active_page" not in st.session_state:
     st.session_state.active_page = "RAG Chat"
 
 
-def _preload_settings_dialog() -> None:
-    st.session_state["dlg_provider"] = st.session_state.get("ai_provider", PROVIDER_GEMINI)
-    st.session_state["dlg_api_key"] = st.session_state.get("ai_api_key", "")
-    st.session_state["dlg_model"] = st.session_state.get("ai_model", GEMINI_DEFAULT_MODEL)
-    st.session_state["dlg_base_url"] = st.session_state.get("ai_base_url", "")
-    st.session_state["dlg_router_api_key"] = st.session_state.get("ai_router_api_key", "")
-    st.session_state["dlg_router_model"] = st.session_state.get("ai_router_model", ROUTER_DEFAULT_MODEL)
-    st.session_state["dlg_top_k"] = st.session_state.get("ai_top_k", 5)
-    st.session_state["dlg_followups"] = st.session_state.get("ai_followups", True)
+def _preload_settings_dialog(overwrite: bool = True) -> None:
+    for dialog_key, saved_key in (
+        ("dlg_provider", "ai_provider"),
+        ("dlg_api_key", "ai_api_key"),
+        ("dlg_model", "ai_model"),
+        ("dlg_base_url", "ai_base_url"),
+        ("dlg_router_api_key", "ai_router_api_key"),
+        ("dlg_router_model", "ai_router_model"),
+        ("dlg_top_k", "ai_top_k"),
+        ("dlg_followups", "ai_followups"),
+    ):
+        if overwrite or dialog_key not in st.session_state:
+            st.session_state[dialog_key] = st.session_state.get(saved_key, AI_STATE_DEFAULTS[saved_key])
+    if st.session_state["dlg_model"] not in GEMINI_MODEL_OPTIONS:
+        st.session_state["dlg_model"] = GEMINI_DEFAULT_MODEL
 
 
 @st.dialog("Pengaturan AI")
 def ai_settings_dialog() -> None:
+    # Streamlit menghapus nilai widget yang tidak ditampilkan (misalnya saat ganti provider).
+    _preload_settings_dialog(overwrite=False)
     st.caption(t("settings_caption"))
     provider = st.selectbox(t("provider"), PROVIDER_OPTIONS, key="dlg_provider")
 
@@ -1196,19 +1217,17 @@ def ai_settings_dialog() -> None:
             placeholder=t("api_key_ph"),
             key="dlg_api_key",
         )
-        selected_index = GEMINI_MODEL_OPTIONS.index(model) if model in GEMINI_MODEL_OPTIONS else 0
-        model = st.selectbox(t("model"), GEMINI_MODEL_OPTIONS, index=selected_index, key="dlg_model")
+        model = st.selectbox(t("model"), GEMINI_MODEL_OPTIONS, key="dlg_model")
         st.caption(t("api_key_caption"))
     elif provider == PROVIDER_ROUTER:
-        base_url = st.text_input(
-            t("base_url"),
-            placeholder=t("base_url_ph"),
-            help=t("base_url_help"),
-            key="dlg_base_url",
-        )
-        router_model = st.text_input(t("router_model"), key="dlg_router_model")
         router_api_key = st.text_input(t("router_api_key"), type="password", key="dlg_router_api_key")
-        st.caption(t("router_hint"))
+        with st.expander(t("router_config")):
+            base_url = st.text_input(
+                t("router_base_url"),
+                help=t("router_hint"),
+                key="dlg_base_url",
+            )
+            router_model = st.text_input(t("router_model"), key="dlg_router_model")
     else:
         st.info(t("test_rule_ok"))
 
@@ -1319,11 +1338,19 @@ with st.sidebar:
         on_change=_apply_sidebar_api_key,
     )
     if st.button(t("test_conn"), type="secondary", width="stretch", key="sidebar_test_conn"):
-        api_key = st.session_state.get("sidebar_api_key", "")
-        if not api_key:
+        config = build_llm_config()
+        if config["provider"] not in ("Gemini", "OpenAI"):
+            st.toast(t("test_rule_ok"))
+        elif not config["api_key"]:
             st.toast(t("api_key_caption"))
         else:
-            st.toast(t("test_conn_success"))
+            ok, message = agent_module.check_connection(
+                config["provider"], config["api_key"], config["model_name"], config["base_url"]
+            )
+            if ok:
+                st.toast(t("test_conn_success"))
+            else:
+                st.error(message)
 
     _sidebar_provider = st.session_state.get("ai_provider", PROVIDER_GEMINI)
     _sidebar_model = (
