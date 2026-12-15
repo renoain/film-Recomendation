@@ -25,6 +25,7 @@ SYSTEM_PROMPT = """
  - Untuk plot/sinopsis, gunakan answer_about_plot.
  - Jangan mengarang judul, tahun, rating, budget, atau revenue.
  - Sebutkan bila data tidak ditemukan.
+ - Pakai riwayat percakapan sebelumnya untuk memahami kata rujukan seperti "film itu", "yang tadi", atau "soundtracknya". Jika masih ambigu, tanyakan judul filmnya.
 
  Gaya jawaban:
  - Jangan hanya menampilkan daftar judul. Jelaskan kenapa hasil itu relevan: genre, tema, tone, tahun, rating, atau konteks finansial.
@@ -392,8 +393,28 @@ class MovieAgent:
         self._last_results[name] = result
         return utils.to_jsonable(self._trim(result))
 
-    def ask(self, question: str) -> AgentResult:
+    @staticmethod
+    def _clean_history(history: list[dict[str, Any]] | None, limit: int = 8) -> list[dict[str, str]]:
+        """Ambil beberapa pesan terakhir, berselang-seling user/assistant, diawali user dan diakhiri assistant."""
+        cleaned: list[dict[str, str]] = []
+        for item in (history or [])[-limit:]:
+            role = "assistant" if item.get("role") == "assistant" else "user"
+            content = str(item.get("content") or "").strip()[:1500]
+            if not content:
+                continue
+            if not cleaned and role != "user":
+                continue
+            if cleaned and cleaned[-1]["role"] == role:
+                cleaned[-1]["content"] = content
+                continue
+            cleaned.append({"role": role, "content": content})
+        if cleaned and cleaned[-1]["role"] == "user":
+            cleaned.pop()
+        return cleaned
+
+    def ask(self, question: str, history: list[dict[str, Any]] | None = None) -> AgentResult:
         self._last_results = {}
+        self._history = self._clean_history(history)
         result = self._ask_impl(question)
         if self.include_followups and not result.suggestions:
             result.suggestions = self._suggestions(result.trace, question)
@@ -441,7 +462,12 @@ class MovieAgent:
             system_instruction=SYSTEM_PROMPT,
             tools=[{"function_declarations": TOOL_SPECS}],
         )
-        chat = model.start_chat()
+        chat = model.start_chat(
+            history=[
+                {"role": "model" if item["role"] == "assistant" else "user", "parts": [item["content"]]}
+                for item in getattr(self, "_history", [])
+            ]
+        )
         response = chat.send_message(question)
         trace: list[dict[str, Any]] = []
 
@@ -484,6 +510,7 @@ class MovieAgent:
         model_name = self.model_name or "gpt-4o-mini"
         messages: list[dict[str, Any]] = [
             {"role": "system", "content": SYSTEM_PROMPT},
+            *getattr(self, "_history", []),
             {"role": "user", "content": question},
         ]
         trace: list[dict[str, Any]] = []
@@ -1087,4 +1114,3 @@ class MovieAgent:
             return str(int(float(value)))
         except (TypeError, ValueError):
             return "—"
-        

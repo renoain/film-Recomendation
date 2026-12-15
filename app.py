@@ -1010,6 +1010,9 @@ _TRANSLATIONS = {
         "id": "Ketik pertanyaan bebas, lalu tekan Enter atau tombol Kirim.\n\n- Buka **Pengaturan AI** di kiri kolom chat atau di sidebar untuk memilih provider dan model.\n- Jawaban menyertakan sumber dan model yang dipakai.\n- Klik tombol pertanyaan lanjutan untuk memperdalam topik.\n- Buka **Jejak tool** untuk melihat proses retrieval.",
         "en": "Type any question, then press Enter or the Send button.\n\n- Open **AI Settings** to the left of the chat box or in the sidebar to choose the provider and model.\n- Every answer shows its source and model.\n- Click follow-up buttons to go deeper on a topic.\n- Open **Tool trace** to see the retrieval process.",
     },
+    "new_session": {"id": "Sesi baru", "en": "New session"},
+    "new_session_done": {"id": "Sesi baru dimulai, riwayat percakapan dikosongkan.", "en": "New session started; chat history cleared."},
+    "session_memory": {"id": "Sesi ini mengingat percakapan sebelumnya ({n} pesan). Klik Sesi baru untuk memulai konteks baru.", "en": "This session remembers earlier messages ({n} so far). Click New session to start fresh."},
     "chat_empty": {"id": "Belum ada percakapan. Coba salah satu contoh berikut.", "en": "No conversation yet. Try one of the examples below."},
     "chat_continue": {"id": "Lanjutkan percakapan", "en": "Continue the conversation"},
     "tool_trace": {"id": "Jejak tool", "en": "Tool trace"},
@@ -1446,7 +1449,7 @@ def show_engine_status() -> None:
         st.success(t("status_llm", provider=choice, model=LLM_CONFIG["model_name"]))
 
 
-def ask_agent(question: str) -> dict:
+def ask_agent(question: str, history: list[dict] | None = None) -> dict:
     movie_agent = agent_module.MovieAgent(
         df=df,
         embeddings=embeddings,
@@ -1458,7 +1461,7 @@ def ask_agent(question: str) -> dict:
         top_k=top_k,
         include_followups=include_followups,
     )
-    result = movie_agent.ask(question)
+    result = movie_agent.ask(question, history=history)
     choice = LLM_CONFIG["choice"]
     method = f"LLM API ({choice})" if result.method == "LLM API" else result.method
     return {
@@ -1478,6 +1481,18 @@ if active_page == "RAG Chat":
     with st.container(key="chat_header"):
         section_header(t("chat_title"), t("chat_guide"))
     show_engine_status()
+
+    if "messages" not in st.session_state:
+        st.session_state.messages = []
+    session_cols = st.columns([4, 1])
+    session_cols[0].caption(t("session_memory", n=len(st.session_state.messages)))
+    if session_cols[1].button(
+        t("new_session"), icon=":material/add_comment:", key="new_chat_session", width="stretch"
+    ):
+        st.session_state.messages = []
+        st.session_state.pop("pending_question", None)
+        st.toast(t("new_session_done"))
+        st.rerun()
 
     if "messages" not in st.session_state:
         st.session_state.messages = []
@@ -1534,6 +1549,7 @@ if active_page == "RAG Chat":
 
     # --- Kotak Input Chat (sticky di bawah, native Streamlit) ---
     prompt = st.chat_input("Ketik pertanyaan tentang film, misal: 'film horor tahun 2000-2010'")
+    prompt = prompt or st.session_state.pop("pending_question", None)
     
     if prompt and prompt.strip():
         question = prompt.strip()
@@ -1542,7 +1558,11 @@ if active_page == "RAG Chat":
             st.markdown(question)
         with st.chat_message("assistant"):
             with st.spinner(t("analyzing")):
-                response = ask_agent(question)
+                history = [
+                    {"role": m["role"], "content": m["content"]}
+                    for m in st.session_state.messages[:-1]
+                ]
+                response = ask_agent(question, history)
             st.markdown(response["answer"])
             transparency_caption(response)
             if response["trace"]:
