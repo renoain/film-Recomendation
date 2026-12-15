@@ -956,7 +956,16 @@ _TRANSLATIONS = {
     "without_llm": {"id": "Tanpa LLM (rule-based)", "en": "Without LLM (rule-based)"},
     "provider_help": {"id": "Mode rule-based tetap menjawab lewat pencarian dan tool lokal tanpa API key.", "en": "Rule-based mode still answers via search and local tools without an API key."},
     "provider_note": {"id": "Halaman Chat memakai pemilih mesin sendiri; provider ini berlaku untuk halaman lain.", "en": "The Chat page uses its own engine selector; this provider applies to other pages."},
-    "api_key": {"id": "API key", "en": "API key"},
+    "api_key": {"id": "API key Gemini", "en": "Gemini API key"},
+    "test_and_save": {"id": "Tes & simpan", "en": "Test & save"},
+    "save_no_test": {"id": "Simpan tanpa tes", "en": "Save without testing"},
+    "testing": {"id": "Menguji koneksi, tunggu sebentar...", "en": "Testing the connection, please wait..."},
+    "test_failed": {"id": "Koneksi ke {provider} gagal, pengaturan belum disimpan.", "en": "Could not connect to {provider}; settings were not saved."},
+    "flash_tested": {"id": "Tersambung dan tersimpan: {provider} · {model}", "en": "Connected and saved: {provider} · {model}"},
+    "flash_saved": {"id": "Tersimpan: {provider}", "en": "Saved: {provider}"},
+    "status_llm": {"id": "Mesin jawaban: **{provider}** · {model}", "en": "Answer engine: **{provider}** · {model}"},
+    "status_no_key": {"id": "Mesin jawaban: **Rule-based** (tanpa LLM). API key {provider} belum disimpan.", "en": "Answer engine: **Rule-based** (no LLM). No {provider} API key saved yet."},
+    "status_rule": {"id": "Mesin jawaban: **Rule-based** (tanpa LLM).", "en": "Answer engine: **Rule-based** (no LLM)."},
     "api_key_ph": {"id": "Masukkan API key kamu", "en": "Enter your API key"},
     "api_key_caption": {"id": "API key hanya dipakai selama sesi ini dan tidak disimpan.", "en": "The API key is only used for this session and is not stored."},
     "base_url": {"id": "Base URL (opsional)", "en": "Base URL (optional)"},
@@ -983,6 +992,12 @@ _TRANSLATIONS = {
         "en": "Choose the answer source. Gemini 3.5 Flash uses the sidebar API key; 9Router Combo uses an OpenAI-compatible endpoint.",
     },
     "source_label": {"id": "Sumber", "en": "Source"},
+    "openrouter_api_key": {"id": "API key OpenRouter", "en": "OpenRouter API key"},
+    "openrouter_model": {"id": "ID model OpenRouter", "en": "OpenRouter model ID"},
+    "openrouter_hint": {
+        "id": "openrouter/free memilih model gratis secara acak. Bisa diganti ID model lain yang mendukung tool calling.",
+        "en": "openrouter/free picks a free model at random. You can enter another model ID that supports tool calling.",
+    },
     "router_config": {"id": "Koneksi 9Router", "en": "9Router connection"},
     "router_base_url": {"id": "Base URL 9Router", "en": "9Router base URL"},
     "router_model": {"id": "ID model 9Router", "en": "9Router model ID"},
@@ -1144,8 +1159,9 @@ PAGE_NAMES = [
 
 PROVIDER_GEMINI = "Gemini"
 PROVIDER_ROUTER = "9Router"
+PROVIDER_OPENROUTER = "OpenRouter"
 PROVIDER_RULE = "Rule-based (Offline)"
-PROVIDER_OPTIONS = [PROVIDER_GEMINI, PROVIDER_ROUTER, PROVIDER_RULE]
+PROVIDER_OPTIONS = [PROVIDER_GEMINI, PROVIDER_OPENROUTER, PROVIDER_ROUTER, PROVIDER_RULE]
 GEMINI_DEFAULT_MODEL = "gemini-3.5-flash"
 GEMINI_MODEL_OPTIONS = ["gemini-3.5-flash", "gemini-2.0-flash", "gemini-1.5-pro"]
 
@@ -1162,7 +1178,12 @@ def _config_value(name: str, default: str) -> str:
 ROUTER_DEFAULT_BASE_URL = _config_value("ROUTER_BASE_URL", "http://localhost:20128/v1")
 ROUTER_DEFAULT_MODEL = _config_value("ROUTER_MODEL", "combo")
 
+OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
+OPENROUTER_DEFAULT_MODEL = _config_value("OPENROUTER_MODEL", "openrouter/free")
+
 AI_STATE_DEFAULTS = {
+    "ai_openrouter_api_key": "",
+    "ai_openrouter_model": OPENROUTER_DEFAULT_MODEL,
     "ai_provider": PROVIDER_GEMINI,
     "ai_api_key": "",
     "ai_model": GEMINI_DEFAULT_MODEL,
@@ -1188,6 +1209,8 @@ def _preload_settings_dialog(overwrite: bool = True) -> None:
         ("dlg_base_url", "ai_base_url"),
         ("dlg_router_api_key", "ai_router_api_key"),
         ("dlg_router_model", "ai_router_model"),
+        ("dlg_openrouter_api_key", "ai_openrouter_api_key"),
+        ("dlg_openrouter_model", "ai_openrouter_model"),
         ("dlg_top_k", "ai_top_k"),
         ("dlg_followups", "ai_followups"),
     ):
@@ -1209,6 +1232,8 @@ def ai_settings_dialog() -> None:
     base_url = st.session_state.dlg_base_url
     router_api_key = st.session_state.dlg_router_api_key
     router_model = st.session_state.dlg_router_model
+    openrouter_api_key = st.session_state.dlg_openrouter_api_key
+    openrouter_model = st.session_state.dlg_openrouter_model
 
     if provider == PROVIDER_GEMINI:
         api_key = st.text_input(
@@ -1218,6 +1243,14 @@ def ai_settings_dialog() -> None:
             key="dlg_api_key",
         )
         model = st.selectbox(t("model"), GEMINI_MODEL_OPTIONS, key="dlg_model")
+        st.caption(t("api_key_caption"))
+    elif provider == PROVIDER_OPENROUTER:
+        openrouter_api_key = st.text_input(
+            t("openrouter_api_key"), type="password", placeholder="sk-or-...", key="dlg_openrouter_api_key"
+        )
+        openrouter_model = st.text_input(
+            t("openrouter_model"), help=t("openrouter_hint"), key="dlg_openrouter_model"
+        )
         st.caption(t("api_key_caption"))
     elif provider == PROVIDER_ROUTER:
         router_api_key = st.text_input(t("router_api_key"), type="password", key="dlg_router_api_key")
@@ -1235,35 +1268,51 @@ def ai_settings_dialog() -> None:
         top_k = st.slider(t("top_k"), min_value=3, max_value=10, key="dlg_top_k")
         followups = st.checkbox(t("followups"), key="dlg_followups", help=t("followups_help"))
 
-    if provider != PROVIDER_RULE and st.button(t("test_conn"), key="dlg_test", width="stretch"):
-        if provider == PROVIDER_GEMINI:
-            ok, message = agent_module.check_connection("Gemini", api_key, model, "")
-        else:
-            ok, message = agent_module.check_connection(
-                "OpenAI", router_api_key or api_key, router_model, base_url
-            )
-        if ok:
-            st.success(message)
-        else:
-            st.error(message)
-
     active_model = (
         model
         if provider == PROVIDER_GEMINI
+        else openrouter_model if provider == PROVIDER_OPENROUTER
         else router_model if provider == PROVIDER_ROUTER else "—"
     )
-    st.caption(t("active_engine", provider=provider, model=active_model))
 
-    if st.button(t("save_settings"), type="primary", key="dlg_save", width="stretch"):
+    def save_settings(flash: str) -> None:
         st.session_state.ai_provider = provider
         st.session_state.ai_api_key = api_key
         st.session_state.ai_model = model
         st.session_state.ai_base_url = base_url
         st.session_state.ai_router_api_key = router_api_key
         st.session_state.ai_router_model = router_model
+        st.session_state.ai_openrouter_api_key = openrouter_api_key
+        st.session_state.ai_openrouter_model = openrouter_model
         st.session_state.ai_top_k = top_k
         st.session_state.ai_followups = followups
+        st.session_state.ai_flash = flash
         st.rerun()
+
+    if provider != PROVIDER_RULE and st.button(t("test_and_save"), type="primary", key="dlg_test", width="stretch"):
+        with st.spinner(t("testing")):
+            if provider == PROVIDER_GEMINI:
+                ok, message = agent_module.check_connection("Gemini", api_key, model, "")
+            elif provider == PROVIDER_OPENROUTER:
+                ok, message = agent_module.check_connection(
+                    "OpenAI",
+                    openrouter_api_key or _sidebar_openrouter_key(api_key),
+                    openrouter_model or OPENROUTER_DEFAULT_MODEL,
+                    OPENROUTER_BASE_URL,
+                )
+            else:
+                ok, message = agent_module.check_connection(
+                    "OpenAI", router_api_key or api_key, router_model, base_url
+                )
+        if ok:
+            save_settings(t("flash_tested", provider=provider, model=active_model))
+        else:
+            st.error(t("test_failed", provider=provider))
+            st.caption(message.replace("OpenAI-compatible", provider))
+
+    save_label = t("save_settings") if provider == PROVIDER_RULE else t("save_no_test")
+    if st.button(save_label, key="dlg_save", width="stretch"):
+        save_settings(t("flash_saved", provider=provider))
 
 
 def _apply_sidebar_api_key() -> None:
@@ -1275,6 +1324,11 @@ def open_ai_settings() -> None:
     ai_settings_dialog()
 
 
+def _sidebar_openrouter_key(key: str) -> str:
+    """Pakai key sidebar hanya jika memang key OpenRouter, agar key Gemini tidak terkirim ke sana."""
+    return key if str(key).startswith("sk-or-") else ""
+
+
 def build_llm_config() -> dict:
     choice = st.session_state.get("ai_provider", PROVIDER_GEMINI)
     if choice == PROVIDER_ROUTER:
@@ -1284,6 +1338,15 @@ def build_llm_config() -> dict:
             "api_key": st.session_state.get("ai_router_api_key") or st.session_state.get("ai_api_key", ""),
             "model_name": st.session_state.get("ai_router_model") or ROUTER_DEFAULT_MODEL,
             "base_url": st.session_state.get("ai_base_url", ""),
+        }
+    if choice == PROVIDER_OPENROUTER:
+        return {
+            "choice": choice,
+            "provider": "OpenAI",
+            "api_key": st.session_state.get("ai_openrouter_api_key")
+            or _sidebar_openrouter_key(st.session_state.get("ai_api_key", "")),
+            "model_name": st.session_state.get("ai_openrouter_model") or OPENROUTER_DEFAULT_MODEL,
+            "base_url": OPENROUTER_BASE_URL,
         }
     if choice == PROVIDER_RULE:
         return {
@@ -1352,26 +1415,36 @@ with st.sidebar:
             else:
                 st.error(message)
 
-    _sidebar_provider = st.session_state.get("ai_provider", PROVIDER_GEMINI)
-    _sidebar_model = (
-        st.session_state.get("ai_model")
-        if _sidebar_provider == PROVIDER_GEMINI
-        else st.session_state.get("ai_router_model")
-        if _sidebar_provider == PROVIDER_ROUTER
-        else "—"
+    _sidebar_config = build_llm_config()
+    _sidebar_model = _sidebar_config["model_name"] if _sidebar_config["api_key"] else ""
+    st.caption(
+        t("active_engine", provider=_sidebar_config["choice"], model=_sidebar_model)
+        if _sidebar_model
+        else t("status_rule")
     )
-    st.caption(t("active_engine", provider=_sidebar_provider, model=_sidebar_model or "—"))
 
     st.divider()
     st.toggle(t("dark_mode"), key="theme_dark", help=t("dark_mode_help"))
 
 LLM_CONFIG = build_llm_config()
+if st.session_state.get("ai_flash"):
+    st.toast(st.session_state.pop("ai_flash"), icon=":material/check_circle:")
 provider = LLM_CONFIG["provider"]
 api_key = LLM_CONFIG["api_key"]
 model_name = LLM_CONFIG["model_name"]
 base_url = LLM_CONFIG["base_url"]
 top_k = int(st.session_state.get("ai_top_k", 5))
 include_followups = bool(st.session_state.get("ai_followups", True))
+
+def show_engine_status() -> None:
+    choice = LLM_CONFIG["choice"]
+    if choice == PROVIDER_RULE:
+        st.info(t("status_rule"))
+    elif not LLM_CONFIG["api_key"]:
+        st.warning(t("status_no_key", provider=choice))
+    else:
+        st.success(t("status_llm", provider=choice, model=LLM_CONFIG["model_name"]))
+
 
 def ask_agent(question: str) -> dict:
     movie_agent = agent_module.MovieAgent(
@@ -1386,9 +1459,11 @@ def ask_agent(question: str) -> dict:
         include_followups=include_followups,
     )
     result = movie_agent.ask(question)
+    choice = LLM_CONFIG["choice"]
+    method = f"LLM API ({choice})" if result.method == "LLM API" else result.method
     return {
-        "answer": result.answer,
-        "method": result.method,
+        "answer": result.answer.replace("OpenAI gagal dipanggil", f"{choice} gagal dipanggil"),
+        "method": method,
         "model_used": result.model_used,
         "trace": result.trace,
         "suggestions": result.suggestions,
@@ -1402,6 +1477,7 @@ if active_page == "RAG Chat":
 
     with st.container(key="chat_header"):
         section_header(t("chat_title"), t("chat_guide"))
+    show_engine_status()
 
     if "messages" not in st.session_state:
         st.session_state.messages = []

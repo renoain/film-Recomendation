@@ -292,7 +292,7 @@ def check_connection(
             kwargs: dict[str, Any] = {"api_key": api_key}
             if base_url:
                 kwargs["base_url"] = base_url
-            client = OpenAI(**kwargs)
+            client = OpenAI(**kwargs, timeout=30.0, max_retries=0)
             model = model_name or "gpt-4o-mini"
             client.chat.completions.create(
                 model=model,
@@ -480,7 +480,7 @@ class MovieAgent:
         client_kwargs: dict[str, Any] = {"api_key": self.api_key}
         if self.base_url:
             client_kwargs["base_url"] = self.base_url
-        client = OpenAI(**client_kwargs)
+        client = OpenAI(**client_kwargs, timeout=60.0, max_retries=1)
         model_name = self.model_name or "gpt-4o-mini"
         messages: list[dict[str, Any]] = [
             {"role": "system", "content": SYSTEM_PROMPT},
@@ -1087,3 +1087,4 @@ class MovieAgent:
             return str(int(float(value)))
         except (TypeError, ValueError):
             return "—"
+        
